@@ -155,6 +155,53 @@ wrong and the cheaper white-label play is the real business.
 
 ---
 
+## 4.5 — Open design decisions
+
+The design system was rebuilt (see `DESIGN.md` Part −1 and `PROGRESS.md` *The design
+rebuild*). Three things were deliberately left for a human to decide rather than
+guessed at.
+
+### ~~Light ground for the marketing page — the big one~~ · DECIDED 2026-07-27, SHIPPED
+
+Taken. `/`, `/scan` and the auth pages print on stock; `/app` and `/dashboard` stay
+dark. Full record in `DESIGN.md` Part −2. The short version:
+
+- The ground is **cool** (`#f7f9fc`, hue 258 — the Ink ramp's own hue), not the
+  `#FBFAF8` warm paper originally proposed. Warm cream under a serif with a warm
+  accent is itself a named 2026 AI-design default, so cream would have traded one
+  tell for another. Cool also preserves §2.3's actual rule: one warm object, and it
+  is the brand.
+- Wired by **redefining custom properties in a `.paper` scope**, not by migrating
+  components. `ink-250` is 131 uses and `ink-900` is 102; a token-by-token migration
+  would have touched 400+ class names and failed silently wherever it missed.
+- Four properties of the dark ramp turned out to be **polarity-specific** and had to
+  be re-solved rather than mirrored — the surface step size, the ink ramp's index
+  order, `rule-section`'s coincidence with `ink-400`, and the direction of both
+  accent ramps. Each is now asserted in `tests/tokens.test.ts`.
+- The measured result: darkest-band share of the first viewport 89.1% → 15.0%, and
+  that 15% is the instrument as one contiguous object. Amber:cyan held at ~4.4:1.
+
+**What this unblocks:** further composition work on `/` is no longer gated. The next
+candidate is the run tape — it is the product's most distinctive glyph and it is
+currently six 8px marks in the corner of the hero panel, which is the least of it.
+
+### `Notice` needs a `tone` prop
+`src/app/app/billing/page.tsx` renders five different messages through one hatched
+treatment: "Checkout completed", "Checkout cancelled", "Billing not configured",
+"Read only", "Subscription not active". Four are genuine failures and the hatch is
+correct for them. **"Subscription not active" is a disclosed plan gate and should
+carry Proof** — it is a limit the customer has not bought, not a thing that went
+wrong. Splitting it needs a `tone` prop on the component.
+
+### One branch is cyan next to two greys
+Also `billing/page.tsx`: the "no Stripe price configured for this plan" branch is now
+Proof, while its two siblings ("checkout is off on this deployment", "owner or admin
+only") are neutral grey. It sits on the seam between *a limit we chose* and *a thing
+that is unavailable*. If all three should read as neutral deployment facts, that is
+the one to revert.
+
+---
+
 ## 5 — Deliberately not doing
 
 Recorded so they do not get relitigated:
@@ -174,12 +221,26 @@ Recorded so they do not get relitigated:
 
 ## Debt
 
-- Design tokens were renamed mid-build (lime → amber). Any Tailwind class pointing
-  at a token the theme no longer defines renders as **nothing**, and `tsc` cannot
-  see it. Grep before trusting the UI.
+- **Every colour token was resolved twice** (lime → amber, then the full APCA
+  rebuild). Any Tailwind class pointing at a token the theme no longer defines
+  renders as **nothing**, and `tsc` cannot see it. Grep the emitted CSS in
+  `.next/static/chunks/` rather than the source before trusting the UI.
+- **The deprecated alias block in `globals.css` is still alive.** `--color-bg`,
+  `--color-surface`, `--color-muted`, `--color-faint`, `--color-signal`,
+  `--color-warn` and the rest map onto the current ramp so nothing renders unset.
+  New code uses `ink-*`, `sodium-*`, `proof-*`, `sig-*`. Note `--color-warn` now
+  points at `proof-300`, not `sig-down` — it always meant "not measured" at its call
+  sites rather than "this is bad".
 - `src/lib/workspace.ts` demo bundle uses a hardcoded `todayIso` of `2026-07-26`.
   It will read as stale eventually.
 - `migrate.ts` applies one idempotent schema file with no migration history. That
   is deliberate and correct today; it stops being correct at the first destructive
   change (a dropped column or renamed table). Swap it for a real runner then.
-- No E2E tests. The 197 unit tests do not cover a single full request path.
+- **No E2E tests.** The 333 unit tests do not cover a single full request path. Two
+  of them now assert design properties by parsing `globals.css`, which is a
+  different thing again — useful, and not a substitute for exercising a route.
+- **No automated visual regression.** The rebuild's before/after evidence was
+  gathered by screenshotting the rendered page and measuring pixel distributions by
+  hand. That method caught real problems (0.16% chromatic pixels, 87.9% of the page
+  in one luminance band) and it is not repeatable in CI. If the palette is going to
+  be defended by tests, the composition probably should be too.

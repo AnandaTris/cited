@@ -24,14 +24,16 @@ npm run dev
 That is the whole setup for demo mode — no keys, no database, no account.
 
 ```bash
-npx vitest run      # 316 tests, no database or network required
+npx vitest run      # 333 tests, no database or network required
 npm run build       # 23 routes
 npm run migrate     # applies src/lib/db/schema.sql — needs DATABASE_URL
 ```
 
 - `/` — landing page
 - `/dashboard` — the product, on a modelled demo workspace
-- `/scan` — the free public grader: five templated prompts, no account, nothing stored
+- `/scan` — the free public grader: five templated prompts, no account, nothing stored.
+  Accepts `?domain=` so the landing page's hero field carries through; the value is
+  sanitised server-side in `src/app/scan/page.tsx` and nothing is stored.
 - `/api/v1/workspaces`, `/api/v1/visibility` — JSON API
 - `POST /api/scan` — the same grader `/scan` calls, so the button and the curl cannot disagree
 - `/api/health` — booleans describing which of the modes below are on
@@ -85,7 +87,7 @@ Each is written to be read on its own; together they should let anyone — inclu
 | [PROGRESS.md](PROGRESS.md) | What has been built, what was verified and *how*, the reasoning behind the load-bearing decisions, and the bugs the verification caught. |
 | [ROADMAP.md](ROADMAP.md) | What is next, ordered by what blocks revenue. Includes what is deliberately *not* being built, so it does not get relitigated. |
 | [BUSINESS.md](BUSINESS.md) | Positioning, the agency beachhead, the pricing ladder, and the funnel arithmetic to $2,000 MRR. Claims are tagged with a source or marked UNVERIFIED. |
-| [DESIGN.md](DESIGN.md) | The researched design system — type scale, colour ramp, motion tokens, and section-by-section art direction. |
+| [DESIGN.md](DESIGN.md) | The researched design system — type scale, colour ramp, motion tokens, and section-by-section art direction. **Read Part −1 first**: it records what the first execution got measurably wrong and supersedes §2.2–2.7. |
 
 ## Layout
 
@@ -104,8 +106,9 @@ src/lib/scan/public-grader.ts  the free /scan run: templates, caps, grading
 src/lib/coverage.ts    what a score was measured on — pairs with every score
 src/lib/api-auth.ts    bearer-token auth for /api/v1
 src/proxy.ts           route protection (Next.js 16 calls this proxy, not middleware)
-src/app/globals.css    the design tokens (DESIGN.md Part 2)
+src/app/globals.css    the design tokens (DESIGN.md Part -1)
 src/components/ui/     the design-system primitives everything composes from
+src/components/ui/Editorial.tsx  crosshead, standfirst, key number, sidenote, pull quote
 src/components/landing/  the landing page's interactive artifacts
 src/components/CoverageNote.tsx  the strip that sits under every score
 src/app/dashboard      the public modelled demo
@@ -117,7 +120,9 @@ src/app/api/v1         the JSON API
 src/app/api/scan       the public grader's endpoint
 src/app/api/cron/scan  the only scheduled scan trigger
 src/app/api/stripe     checkout, portal, webhook
-tests/                 316 assertions, no database or network
+tests/                 333 assertions over 12 files, no database or network
+tests/tokens.test.ts   perceptual properties of the palette, parsed from globals.css
+tests/demo-answers.test.ts  the hero excerpt cannot contradict its own rank list
 scripts/               one-off utilities, safe to delete
 ```
 
@@ -125,8 +130,8 @@ scripts/               one-off utilities, safe to delete
 
 ### What is verified, and how
 
-`npx tsc --noEmit` is clean, `npx vitest run` is 316 tests over 10 files, and
-`npm run build` succeeds. Beyond that, the following was checked by starting the
+`npx tsc --noEmit` is clean, `npx vitest run` is 333 tests over 12 files, and
+`npm run build` succeeds on all 23 routes. Beyond that, the following was checked by starting the
 production server with **no `DATABASE_URL` and no `ANTHROPIC_API_KEY`** and
 reading what actually came back, not by reading the source:
 
@@ -160,8 +165,11 @@ no assistant key does.
 
 ### Known debt in the design system
 
-- `src/app/globals.css` still carries a block of **deprecated colour aliases** (`--color-bg`, `--color-surface`, `--color-muted`, `--color-signal`, `--color-warn` and the rest) mapped onto the DESIGN.md ramp. They exist so nothing renders as an unset custom property, not because they are supported. New code uses `ink-*`, `sodium-*`, `sig-*`.
-- The 39 remaining uses of those aliases live in `src/components/CoverageNote.tsx` and are the only thing keeping the block alive. Delete the aliases once that file moves to `ink-*`/`sodium-*`, and grep the emitted CSS in `.next/static/chunks/` rather than the source to confirm nothing broke — a class pointing at a removed token renders as nothing, silently, and `tsc` cannot see it.
+- `src/app/globals.css` still carries a block of **deprecated colour aliases** (`--color-bg`, `--color-surface`, `--color-muted`, `--color-signal`, `--color-warn` and the rest) mapped onto the current ramp. New code uses `ink-*`, `sodium-*`, `proof-*`, `sig-*`.
+- **They are now unreferenced and the block can go.** The design rebuild moved the last holdout, `src/components/CoverageNote.tsx`, onto `ink-*`/`proof-*`; there are zero bare alias classes and zero `var(--color-<alias>)` references left in `src/`. Deleting it is a one-line change plus a check — but check against the emitted CSS in `.next/static/chunks/`, not the source, because a class pointing at a removed token renders as **nothing**, silently, and `tsc` cannot see it.
+- `--color-warn` now maps onto `proof-300` rather than `sig-down`. It always meant "not measured" at its call sites, not "this is bad". Replace at the call site rather than relying on the alias.
+- One shared `Notice` component in `src/app/app/billing/page.tsx` renders five different messages through a single hatch treatment. Four are genuine failures and belong there; **"Subscription not active" is a disclosed plan gate and should carry Proof**. Splitting it needs a `tone` prop.
+- `src/app/app/billing/page.tsx` also has one branch ("no Stripe price configured") now set in Proof while its two sibling branches are neutral grey. It sits on the seam between "a limit we chose" and "a thing that is unavailable"; if all three should read as neutral deployment facts, that is the one to revert.
 
 ### Next
 
