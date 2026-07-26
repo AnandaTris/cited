@@ -1,26 +1,894 @@
 @import "tailwindcss";
 
+/*
+ * Cited — the instrument.
+ * Implements DESIGN.md Part 2. Two faces: Newsreader (the serif speaks) and
+ * Geist Mono (the mono measures). One warm accent, cool semantics, so a brand
+ * mark can never be mistaken for a positive value.
+ *
+ * Token contract for consuming pages:
+ *   colour    --color-ink-000…max, --color-sodium-*, --color-sig-*, --color-series-*
+ *   type      text-d1…d4, text-prose, text-metric-*, text-data, text-ui, text-label, text-micro
+ *             (or the .t-* one-shot classes below, which also set the opsz axis)
+ *   space     Tailwind's numeric scale IS DESIGN.md §2.4 (p-1=4px … p-40=160px)
+ *             plus named w-spine / w-rail / h-topbar / h-row-tight|base|loose
+ *   radius    rounded-0 | rounded-1 | rounded-2
+ *   motion    --dur-*, ease-out | ease-out-soft | ease-in-out | ease-drawer
+ */
+
+/* `static` so every token is emitted as a real custom property whether or not
+ * a utility happens to reference it. Three teams consume this file, and half
+ * the uses are raw var() in inline styles and SVG presentation attributes
+ * (stroke, fill) that Tailwind's usage scanner cannot see. */
+@theme static {
+  /* ---------------------------------------------------------------------
+   * Neutral ramp — "Ink". Cold, 14 steps, so the one warm accent is the
+   * only warm object on the page. Contrast is measured against --ink-000.
+   * ------------------------------------------------------------------- */
+  --color-ink-000: #08090b; /* Void. Page background. */
+  --color-ink-050: #0d0f12; /* Base panel surface */
+  --color-ink-100: #121519; /* Raised surface, table header, sticky bar */
+  --color-ink-150: #171a1f; /* Input fill, hover surface */
+  --color-ink-200: #1c2026; /* Active surface, zebra row, selected */
+  --color-ink-250: #23272e; /* Hairline — default border. THE workhorse. */
+  --color-ink-300: #2e333c; /* Hairline strong — hover/active, gridline */
+  --color-ink-400: #3d434d; /* Non-text marks: axis rules, sparkline base */
+  --color-ink-500: #5a616c; /* 3.2:1 — axis labels, CI, disabled. NON-BODY ONLY */
+  --color-ink-600: #838b96; /* Muted text, captions. 5.8:1 */
+  --color-ink-700: #b4bbc4; /* Body text. 10.2:1 */
+  --color-ink-800: #d7dce2; /* High-emphasis data, table values */
+  --color-ink-900: #eceff2; /* Headings, primary ink. ~17:1 */
+  --color-ink-max: #ffffff; /* Reserved. Hover-on-interactive only. */
+
+  /* Hairlines for use over unknown or coloured backgrounds. */
+  --color-hairline: rgba(255, 255, 255, 0.07);
+  --color-hairline-strong: rgba(255, 255, 255, 0.14);
+
+  /* ---------------------------------------------------------------------
+   * Accent — "Sodium", sodium-vapour amber (~589nm). Exactly one accent,
+   * target <=2% of lit pixels. Amber sits outside the up/down semantic
+   * vocabulary, so it can carry brand, interactivity and drift annotation
+   * without ever being read as "good".
+   *
+   * Allowed on: the primary CTA (one per viewport), focus rings, the active
+   * state of exactly one element at a time, drift annotations and their
+   * leader lines, the "your brand" chart series, the wordmark dot. Nowhere
+   * else.
+   * ------------------------------------------------------------------- */
+  --color-sodium-100: #ffe0ae; /* Accent text on accent-tinted surface */
+  --color-sodium-200: #ffc875; /* Hover state of accent text/icon */
+  --color-sodium-300: #ffaf3e; /* THE ACCENT. 10.9:1 on void. */
+  --color-sodium-400: #e08d22; /* Pressed / active */
+  --color-sodium-500: #8a5410; /* Accent hairline, annotation stem */
+  --color-sodium-tint: rgba(255, 175, 62, 0.1); /* 1px-bordered tint. Never a solid block. */
+  --color-sodium-glow: rgba(255, 175, 62, 0.22); /* Focus ring only */
+
+  /* ---------------------------------------------------------------------
+   * Semantic — cool, so it can never be mistaken for brand.
+   * Applied to type and 1px marks only. No filled chips, no alert boxes.
+   * A delta renders as a coloured direction mark beside an --ink-800
+   * number: the number itself is never coloured.
+   * ------------------------------------------------------------------- */
+  --color-sig-up: #3fd9ae; /* Positive delta, visibility gained */
+  --color-sig-down: #f0566b; /* Negative delta, visibility lost */
+  --color-sig-flat: #7c8490; /* No change, neutral sentiment */
+  --color-sig-absent: transparent; /* NOT MENTIONED — an empty hairline cell. */
+  --color-sig-up-tint: rgba(63, 217, 174, 0.09);
+  --color-sig-down-tint: rgba(240, 86, 107, 0.09);
+
+  /* ---------------------------------------------------------------------
+   * Assistant series colours, tuned to roughly matched lightness.
+   * 2px series strokes and 8x2px legend keylines only — never fills.
+   * Copilot is deliberately desaturated to a warm grey-gold: it is the
+   * 4%-weight engine and must never compete with the accent.
+   * ------------------------------------------------------------------- */
+  --color-series-chatgpt: #2fbf97;
+  --color-series-ai-overviews: #5a9bf6;
+  --color-series-gemini: #9b87f5;
+  --color-series-perplexity: #38bfd4;
+  --color-series-claude: #dc7b5e;
+  --color-series-copilot: #b79a5e;
+
+  /* ---------------------------------------------------------------------
+   * DEPRECATED ALIASES — the pre-DESIGN.md token names. Kept so no page
+   * references a token that no longer exists. Do not use in new code;
+   * every one of these maps onto the ramp above.
+   * ------------------------------------------------------------------- */
+  --color-bg: #08090b; /* -> ink-000 */
+  --color-surface: #0d0f12; /* -> ink-050 */
+  --color-surface-2: #121519; /* -> ink-100 */
+  --color-border: #23272e; /* -> ink-250 */
+  --color-border-strong: #2e333c; /* -> ink-300 */
+  --color-ink: #eceff2; /* -> ink-900 */
+  --color-muted: #838b96; /* -> ink-600 */
+  --color-faint: #5a616c; /* -> ink-500 */
+  --color-signal: #ffaf3e; /* -> sodium-300 */
+  --color-signal-dim: #e08d22; /* -> sodium-400 */
+  --color-positive: #3fd9ae; /* -> sig-up */
+  --color-critical: #f0566b; /* -> sig-down */
+  /* The spec deletes `warn` outright: degraded states get a hatch plus a
+   * label, not a hue. Mapped onto sig-down so the surviving callers still
+   * read as "attention" and never as brand. Replace at the call site. */
+  --color-warn: #f0566b;
+
+  /* ---------------------------------------------------------------------
+   * Typography. Two faces. The third face is always the tell.
+   * ------------------------------------------------------------------- */
+  --font-display: var(--font-newsreader), ui-serif, Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  /* No sans. Deleted deliberately — see DESIGN.md Part 0. */
+  --font-sans: initial;
+  --default-font-family: var(--font-mono);
+  --default-mono-font-family: var(--font-mono);
+
+  /* Display / prose — Newsreader. Pair with .t-* or an .opsz-* class so the
+   * optical-size axis matches the rendered size; that is the whole point of
+   * choosing a face that has one. */
+  --text-d1: clamp(2.5rem, 6.4vw, 4.25rem); /* 40 -> 68px */
+  --text-d1--line-height: 0.98;
+  --text-d1--letter-spacing: -0.022em;
+  --text-d1--font-weight: 400;
+
+  --text-d2: clamp(1.875rem, 3.6vw, 2.75rem); /* 30 -> 44px */
+  --text-d2--line-height: 1.06;
+  --text-d2--letter-spacing: -0.018em;
+  --text-d2--font-weight: 400;
+
+  --text-d3: 1.75rem; /* 28px */
+  --text-d3--line-height: 1.16;
+  --text-d3--letter-spacing: -0.012em;
+  --text-d3--font-weight: 400;
+
+  --text-d4: 1.25rem; /* 20px */
+  --text-d4--line-height: 1.34;
+  --text-d4--letter-spacing: -0.005em;
+  --text-d4--font-weight: 400;
+
+  --text-prose: 1.0625rem; /* 17px — running argument, max measure 68ch */
+  --text-prose--line-height: 1.62;
+  --text-prose--letter-spacing: 0em;
+  --text-prose--font-weight: 400;
+
+  --text-prose-sm: 0.9375rem; /* 15px — footnotes, methodology */
+  --text-prose-sm--line-height: 1.58;
+  --text-prose-sm--letter-spacing: 0em;
+  --text-prose-sm--font-weight: 400;
+
+  --text-annot: 1.0625rem; /* 17px italic — drift annotations only */
+  --text-annot--line-height: 1.48;
+  --text-annot--letter-spacing: 0em;
+  --text-annot--font-weight: 400;
+
+  /* Data / UI — Geist Mono. Tabular unless noted. */
+  --text-metric-xl: 3.5rem; /* 56px — the one hero figure */
+  --text-metric-xl--line-height: 0.96;
+  --text-metric-xl--letter-spacing: -0.03em;
+  --text-metric-xl--font-weight: 500;
+
+  --text-metric-lg: 2.125rem; /* 34px — KPI cell value */
+  --text-metric-lg--line-height: 1;
+  --text-metric-lg--letter-spacing: -0.025em;
+  --text-metric-lg--font-weight: 500;
+
+  --text-metric-md: 1.375rem; /* 22px — panel headline value */
+  --text-metric-md--line-height: 1.08;
+  --text-metric-md--letter-spacing: -0.018em;
+  --text-metric-md--font-weight: 500;
+
+  --text-metric-sm: 0.9375rem; /* 15px — inline delta, table emphasis */
+  --text-metric-sm--line-height: 1.2;
+  --text-metric-sm--letter-spacing: -0.01em;
+  --text-metric-sm--font-weight: 500;
+
+  --text-data: 0.8125rem; /* 13px — table cells, default data */
+  --text-data--line-height: 1.46;
+  --text-data--letter-spacing: 0em;
+  --text-data--font-weight: 400;
+
+  --text-data-sm: 0.75rem; /* 12px — dense table, axis values */
+  --text-data-sm--line-height: 1.4;
+  --text-data-sm--letter-spacing: 0em;
+  --text-data-sm--font-weight: 400;
+
+  --text-ui: 0.8125rem; /* 13px — buttons, tabs, nav, inputs */
+  --text-ui--line-height: 1;
+  --text-ui--letter-spacing: 0.005em;
+  --text-ui--font-weight: 500;
+
+  --text-label: 0.6875rem; /* 11px UPPER — column heads, eyebrows */
+  --text-label--line-height: 1.2;
+  --text-label--letter-spacing: 0.09em;
+  --text-label--font-weight: 500;
+
+  --text-label-lg: 0.75rem; /* 12px UPPER — spine section index */
+  --text-label-lg--line-height: 1.2;
+  --text-label-lg--letter-spacing: 0.08em;
+  --text-label-lg--font-weight: 500;
+
+  --text-micro: 0.625rem; /* 10px UPPER — timestamps, run counts, CI */
+  --text-micro--line-height: 1.3;
+  --text-micro--letter-spacing: 0.06em;
+  --text-micro--font-weight: 400;
+
+  /* ---------------------------------------------------------------------
+   * Spacing. Tailwind's --spacing base is 4px, which makes the numeric
+   * scale (p-1 … p-40) identical to DESIGN.md §2.4. Only the named
+   * structural sizes need tokens of their own.
+   * ------------------------------------------------------------------- */
+  --spacing-spine: 96px; /* the signature column */
+  --spacing-rail: 216px; /* dashboard left rail */
+  --spacing-rail-min: 52px; /* collapsed */
+  --spacing-topbar: 44px;
+  --spacing-gutter: 24px;
+  --spacing-row-tight: 28px; /* the matrix */
+  --spacing-row-base: 32px;
+  --spacing-row-loose: 36px; /* the answer tape */
+
+  /* Containers. Narrower than instinct — Stripe's content column is ~1080. */
+  --container-page: 1240px; /* marketing outer container */
+  --container-content: 1000px; /* marketing content, offset right of the spine */
+  --container-prose: 640px; /* running serif argument, ~68ch at 17px */
+
+  /* ---------------------------------------------------------------------
+   * Border, radius, elevation. Borders are only ever 1px — a 2px border
+   * does not exist in this system. Emphasis comes from ink-300, from
+   * sodium-500, or from an inset ring. Never from thickness.
+   * ------------------------------------------------------------------- */
+  --radius-0: 0px; /* data tables, the answer tape, full-bleed rules */
+  --radius-1: 2px; /* inputs, buttons, chips, tabs */
+  --radius-2: 4px; /* panels, popovers — the one radius that shows */
+  --radius-panel: 4px; /* DEPRECATED alias of --radius-2 */
+
+  /* The only shadow in the system, for overlays detached from the document. */
+  --shadow-overlay:
+    0 24px 64px -20px rgba(0, 0, 0, 0.8), 0 2px 8px rgba(0, 0, 0, 0.4);
+
+  /* ---------------------------------------------------------------------
+   * Motion. Curves from Vercel's design-engineering guidance. UI stays
+   * under 300ms. `ease-in` is deleted: it delays movement at the exact
+   * moment the user is watching.
+   * ------------------------------------------------------------------- */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* entering, appearing */
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1); /* long draws */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* on-screen movement */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* iOS-like drawer */
+  --ease-in: initial; /* forbidden */
+  /* Durations live in :root as --dur-*, applied with the .dur-* classes
+   * below. Tailwind has no named-duration namespace, so a --duration-*
+   * token here would emit a variable but no `duration-slow` utility, and a
+   * token you cannot spell as a class is worse than no token. */
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+
+  /* Raw aliases for use outside Tailwind (inline styles, SVG attributes).
+   * DESIGN.md §2.4 names the spacing scale; the numbers match Tailwind's. */
+  --s-05: 2px;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --s-20: 80px;
+  --s-24: 96px;
+  --s-32: 128px;
+  --s-40: 160px;
+
+  --dur-instant: 90ms;
+  --dur-fast: 140ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --dur-reveal: 460ms;
+  --dur-draw: 900ms;
+  --dur-tape: 28s;
+
+  --border: 1px solid var(--color-ink-250);
+  --border-strong: 1px solid var(--color-ink-300);
+  --border-accent: 1px solid var(--color-sodium-500);
+
+  /* Referenced by src/lib/format.ts -> sentimentColor(). Repointed onto the
+   * cool semantic set; `absent` is transparent because "not mentioned"
+   * renders as an empty hairline cell, never as a grey dot or a red X. */
+  --sentiment-positive: var(--color-sig-up);
+  --sentiment-neutral: var(--color-sig-flat);
+  --sentiment-negative: var(--color-sig-down);
+  --sentiment-absent: transparent;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-ink-000);
+  color: var(--color-ink-700);
+  font-family: var(--font-mono);
+  /* Coding ligatures in UI type are a costume marker. */
+  font-variant-ligatures: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-mono);
+  /* Lets .bleed break the container without opening a horizontal scrollbar.
+   * `clip` rather than `hidden` so position: sticky keeps working. */
+  overflow-x: clip;
+}
+
+/* Focus is inset, so it never changes layout in a dense grid. */
+:focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1px var(--color-sodium-300),
+    0 0 0 3px var(--color-sodium-glow);
+}
+
+::selection {
+  background: var(--color-sodium-tint);
+  color: var(--color-ink-900);
+}
+
+/* ---------------------------------------------------------------------------
+ * Numerals
+ *
+ * Lining tabular figures in every mono context, old-style in serif prose.
+ * Every number that can change carries .tnum, without exception: tabular
+ * figures are why a live cell can update without reflowing the row.
+ * ------------------------------------------------------------------------- */
+.tnum {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.onum {
+  font-variant-numeric: oldstyle-nums proportional-nums;
+}
+
+/* ---------------------------------------------------------------------------
+ * Type — one-shot classes
+ *
+ * The Tailwind text-* utilities above carry size, line-height, tracking and
+ * weight. These add the two things a theme key cannot: the family, and the
+ * optical-size axis set to match the rendered size.
+ * ------------------------------------------------------------------------- */
+.t-d1,
+.t-d2,
+.t-d3,
+.t-d4,
+.t-prose,
+.t-prose-sm,
+.t-annot {
+  font-family: var(--font-display);
+}
+
+.t-metric-xl,
+.t-metric-lg,
+.t-metric-md,
+.t-metric-sm,
+.t-data,
+.t-data-sm,
+.t-ui,
+.t-label,
+.t-label-lg,
+.t-micro {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.t-d1 {
+  font-size: var(--text-d1);
+  line-height: 0.98;
+  letter-spacing: -0.022em;
+  font-weight: 400;
+  font-variation-settings: "opsz" 72;
+}
+
+.t-d2 {
+  font-size: var(--text-d2);
+  line-height: 1.06;
+  letter-spacing: -0.018em;
+  font-weight: 400;
+  font-variation-settings: "opsz" 48;
+}
+
+.t-d3 {
+  font-size: var(--text-d3);
+  line-height: 1.16;
+  letter-spacing: -0.012em;
+  font-weight: 400;
+  font-variation-settings: "opsz" 32;
+}
+
+.t-d4 {
+  font-size: var(--text-d4);
+  line-height: 1.34;
+  letter-spacing: -0.005em;
+  font-weight: 400;
+  font-variation-settings: "opsz" 24;
+}
+
+.t-prose {
+  font-size: var(--text-prose);
+  line-height: 1.62;
+  font-weight: 400;
+  font-variation-settings: "opsz" 16;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+}
+
+.t-prose-sm {
+  font-size: var(--text-prose-sm);
+  line-height: 1.58;
+  font-weight: 400;
+  font-variation-settings: "opsz" 14;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+}
+
+/* The house voice. Drift annotations only — the one place a serif italic is
+ * allowed, because it is visually incapable of being read as a measurement. */
+.t-annot {
+  font-size: var(--text-annot);
+  line-height: 1.48;
+  font-weight: 400;
+  font-style: italic;
+  font-variation-settings: "opsz" 16;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+}
+
+.t-metric-xl {
+  font-size: var(--text-metric-xl);
+  line-height: 0.96;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+}
+
+.t-metric-lg {
+  font-size: var(--text-metric-lg);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  font-weight: 500;
+}
+
+.t-metric-md {
+  font-size: var(--text-metric-md);
+  line-height: 1.08;
+  letter-spacing: -0.018em;
+  font-weight: 500;
+}
+
+.t-metric-sm {
+  font-size: var(--text-metric-sm);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-weight: 500;
+}
+
+.t-data {
+  font-size: var(--text-data);
+  line-height: 1.46;
+  font-weight: 400;
+}
+
+.t-data-sm {
+  font-size: var(--text-data-sm);
+  line-height: 1.4;
+  font-weight: 400;
+}
+
+.t-ui {
+  font-size: var(--text-ui);
+  line-height: 1;
+  letter-spacing: 0.005em;
+  font-weight: 500;
+}
+
+.t-label {
+  font-size: var(--text-label);
+  line-height: 1.2;
+  letter-spacing: 0.09em;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.t-label-lg {
+  font-size: var(--text-label-lg);
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.t-micro {
+  font-size: var(--text-micro);
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+/* Optical size, for composing with the Tailwind text-* utilities directly. */
+.opsz-72 { font-variation-settings: "opsz" 72; }
+.opsz-48 { font-variation-settings: "opsz" 48; }
+.opsz-32 { font-variation-settings: "opsz" 32; }
+.opsz-24 { font-variation-settings: "opsz" 24; }
+.opsz-16 { font-variation-settings: "opsz" 16; }
+.opsz-14 { font-variation-settings: "opsz" 14; }
+
+/* Running serif argument. Never wider than 68ch. */
+.prose {
+  font-family: var(--font-display);
+  font-size: var(--text-prose);
+  line-height: 1.62;
+  font-variation-settings: "opsz" 16;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+  max-width: 68ch;
+  color: var(--color-ink-700);
+}
+
+.prose em,
+.prose i {
+  font-style: italic;
+}
+
+/* ---------------------------------------------------------------------------
+ * Hairlines
+ *
+ * Hairline rules replace cards for section separation. The full-bleed rule at
+ * every section boundary is the device that lets this page be dense without
+ * feeling cramped: the reader gets a hard beat, so the whitespace does not
+ * have to do the work.
+ * ------------------------------------------------------------------------- */
+.hairline {
+  border: 0;
+  border-top: 1px solid var(--color-ink-250);
+  margin: 0;
+  width: 100%;
+}
+
+.hairline-strong {
+  border: 0;
+  border-top: 1px solid var(--color-ink-300);
+  margin: 0;
+  width: 100%;
+}
+
+/* Break out of a max-width container, edge to edge. */
+.bleed {
+  width: 100vw;
+  max-width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+
+/* A band divided by 1px vertical rules that run its full height — the KPI
+ * strip device. Rules come from the gap, not from per-child borders, so the
+ * outer edges stay clean and nothing double-draws. */
+.hairline-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+  gap: 1px;
+  background: var(--color-ink-250);
+  border-block: 1px solid var(--color-ink-250);
+}
+
+.hairline-grid > * {
+  background: var(--color-ink-050);
+}
+
+/* Four cells across a 1240px band is right; four across a phone is not.
+ * The gap keeps drawing the rules when it wraps, so the band stays ruled. */
+@media (max-width: 900px) {
+  .hairline-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .hairline-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * The Spine — the signature layout device
+ *
+ * A persistent 96px left column with a 1px vertical rule that never breaks.
+ * Every piece of content is off-centre by construction, which makes the
+ * centred-column-of-cards look structurally impossible. Carries the section
+ * index and short-name; sticky within its section.
+ *
+ *   <div class="spine">
+ *     <div class="spine-index"> 01 / ANSWER TAPE </div>
+ *     <div class="spine-body"> … </div>
+ *   </div>
+ *
+ * At <=768px it collapses to a horizontal bar above the section.
+ * ------------------------------------------------------------------------- */
+.spine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.spine-index {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 28px;
+  padding-block: var(--s-2);
+  border-bottom: 1px solid var(--color-ink-250);
+  color: var(--color-ink-500);
+}
+
+.spine-body {
+  min-width: 0;
+}
+
+@media (min-width: 769px) {
+  .spine {
+    grid-template-columns: var(--spacing-spine) minmax(0, 1fr);
+    column-gap: var(--spacing-gutter);
+  }
+
+  /* The rule that never breaks. It is its own grid item pinned to the right
+   * edge of the spine column rather than a border on the sticky label, so it
+   * spans the full height of the section instead of stopping where the label
+   * text stops. */
+  .spine::before {
+    content: "";
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: end;
+    align-self: stretch;
+    width: 1px;
+    background: var(--color-ink-250);
+  }
+
+  .spine-index {
+    grid-column: 1;
+    grid-row: 1;
+    /* `start`, not `stretch`: a sticky grid item only travels if it is
+     * shorter than its grid area. */
+    align-self: start;
+    position: sticky;
+    top: var(--spacing-topbar);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s-4);
+    min-height: 0;
+    padding-block: 0;
+    padding-right: var(--s-3);
+    border-bottom: 0;
+  }
+
+  .spine-body {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Data surfaces
+ *
+ * Data is not rounded. The 0-radius table is what separates this from every
+ * rounded SaaS dashboard.
+ * ------------------------------------------------------------------------- */
+.table-0 {
+  width: 100%;
+  border-collapse: collapse;
+  border-radius: 0;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.table-0 th,
+.table-0 td {
+  border-radius: 0;
+}
+
+.table-0 thead th {
+  background: var(--color-ink-100);
+  color: var(--color-ink-600);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table-0 tbody tr {
+  border-top: 1px solid var(--color-ink-250);
+}
+
+/* Sticky header, for the matrix. */
+.table-sticky thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* Zebra: even rows lift by one surface step, per Linear's tiny-step ladder. */
+.table-zebra tbody tr:nth-child(even) {
+  background: var(--color-ink-050);
+}
+
+/* A left tick, not a border — a border would shift the row by a pixel. */
+.row-selected {
+  background: var(--color-ink-200);
+  box-shadow: inset 2px 0 0 var(--color-sodium-300);
+}
+
+/* Degraded, rate-limited or stale. Colour is too scarce to spend on chrome
+ * states, so a degraded surface gets a 6px-pitch diagonal hatch and a label. */
+.hatch {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--color-ink-300) 0 1px,
+    transparent 1px 6px
+  );
+}
+
+/* ---------------------------------------------------------------------------
+ * Motion
+ *
+ * transform and opacity only. Never height, width, margin or top.
+ * ------------------------------------------------------------------------- */
+/* Durations, per the §2.7 mapping:
+ *   hover colour/border      dur-instant
+ *   :active press            dur-fast
+ *   tab indicator, panel     dur-base
+ *   drawer, dialog           dur-slow
+ *   hero first paint         dur-reveal
+ * A keyboard-initiated action is never animated at all. */
+/* Every control. Colour and border move at --dur-instant; the press moves at
+ * --dur-fast. Two properties, two durations, which is one more than a
+ * Tailwind class chain can express — hence a real class.
+ *
+ * Every hover state does something, and every button has an :active
+ * transform. A button that snaps reads cheap; a button that does nothing on
+ * hover reads broken. */
+.press {
+  transition:
+    color var(--dur-instant) var(--ease-out),
+    background-color var(--dur-instant) var(--ease-out),
+    border-color var(--dur-instant) var(--ease-out),
+    box-shadow var(--dur-instant) var(--ease-out),
+    opacity var(--dur-instant) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.press:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+
+.dur-instant { transition-duration: var(--dur-instant); }
+.dur-fast { transition-duration: var(--dur-fast); }
+.dur-base { transition-duration: var(--dur-base); }
+.dur-slow { transition-duration: var(--dur-slow); }
+.dur-reveal { transition-duration: var(--dur-reveal); }
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: var(--dash, 1200);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Percentage-based, so the marquee scales with its content. */
+@keyframes tape {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* A changing value cross-fades in place and the cell flashes. Numbers never
+ * count up: a figure that lies for 800ms while it tweens is the exact
+ * opposite of this product's promise. */
+@keyframes flash {
+  from {
+    background-color: var(--color-sodium-tint);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+/* Reveals use clip-path, never width or height. */
+@keyframes wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.animate-rise {
+  animation: rise var(--dur-base) var(--ease-out) both;
+}
+
+.animate-draw {
+  stroke-dasharray: var(--dash, 1200);
+  animation: draw var(--dur-draw) var(--ease-out-soft) both;
+}
+
+.animate-tape {
+  animation: tape var(--dur-tape) linear infinite;
+}
+
+/* The ticker pauses on hover and on focus-within, and each entry is a link. */
+.animate-tape:hover,
+.animate-tape:focus-within {
+  animation-play-state: paused;
+}
+
+.animate-flash {
+  animation: flash 400ms var(--ease-out) both;
+}
+
+.animate-wipe {
+  animation: wipe var(--dur-reveal) var(--ease-out) both;
+}
+
+/* Stagger: <=24ms per item, <=8 items, hero only. */
+.stagger > * {
+  animation-delay: calc(var(--i, 0) * 24ms);
+}
+
+/* ---------------------------------------------------------------------------
+ * Reduced motion
+ *
+ * Kill every transform and every scroll-driven animation. Keep opacity and
+ * colour transitions, so state changes stay comprehensible. The chart renders
+ * already drawn; the tape renders already filled.
+ * ------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-timeline: auto !important;
+    animation-range: normal !important;
+    scroll-behavior: auto !important;
+    transition-property: opacity, color, background-color, border-color,
+      box-shadow, fill, stroke !important;
+    transition-duration: var(--dur-instant) !important;
+  }
+
+  .animate-rise,
+  .animate-tape,
+  .animate-flash,
+  .animate-wipe {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+
+  .animate-draw {
+    animation: none !important;
+    stroke-dasharray: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  .stagger > * {
+    animation-delay: 0ms !important;
+  }
+
+  /* Colour still moves, so a press is still legible. The geometry does not. */
+  .press:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: none !important;
+  }
 }
