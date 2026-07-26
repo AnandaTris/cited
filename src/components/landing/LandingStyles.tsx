@@ -31,7 +31,35 @@ const CSS = `
  * edge alone, so the label still pins under the 44px nav once it travels.
  * ------------------------------------------------------------------------ */
 .lp-section > .spine-index { margin-top: 40px; }
-@media (min-width: 769px) { .lp-section > .spine-index { margin-top: 128px; } }
+@media (min-width: 769px) { .lp-section > .spine-index { margin-top: 96px; } }
+
+/* --------------------------------------------------------------------------
+ * 00 — the scroll progress rail
+ *
+ * A 1px Sodium bar under the nav that tracks how far down the document you are.
+ * Driven by \`animation-timeline: scroll(root block)\`, so it is a compositor
+ * animation with no scroll listener, no IntersectionObserver and no JS at all —
+ * which is the whole reason it can run continuously without costing frames.
+ *
+ * It scales rather than growing: transform only, never width.
+ *
+ * Outside \`@supports\` the bar is simply absent, which is the correct fallback.
+ * A progress indicator stuck at 0% is worse than no progress indicator, and
+ * nothing else on the page depends on it.
+ * ------------------------------------------------------------------------ */
+.lp-progress { transform: scaleX(0); transform-origin: 0 50%; }
+
+@keyframes lp-progress {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+@supports (animation-timeline: scroll()) {
+  .lp-progress {
+    animation: lp-progress linear both;
+    animation-timeline: scroll(root block);
+  }
+}
 
 /* --------------------------------------------------------------------------
  * 03 — the channel wipe
@@ -180,7 +208,10 @@ const CSS = `
    * the dialog has to re-declare its own inline centring. */
   margin: 12vh auto auto;
 }
-.lp-palette::backdrop { background: rgba(8, 9, 11, 0.72); }
+/* Tokenised, because the palette now opens over either ground. The literal
+ * fallback is insurance for browsers that still treat ::backdrop as parentless
+ * rather than inheriting from the originating element (spec change, 2023). */
+.lp-palette::backdrop { background: var(--color-scrim, rgba(10, 13, 19, 0.72)); }
 
 /* --------------------------------------------------------------------------
  * Reduced motion
@@ -197,6 +228,11 @@ const CSS = `
     animation-name: none !important;
     animation-timeline: auto !important;
   }
+
+  /* The progress rail is the one scroll-driven thing that stays: it carries
+   * information rather than decoration, and a bar tracking the scrollbar is not
+   * what anyone means by reduced motion. It is already transform-only and
+   * compositor-driven. */
 
   .lp-drift-line { stroke-dasharray: none !important; stroke-dashoffset: 0 !important; }
   .lp-drift-band,
