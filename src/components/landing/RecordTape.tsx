@@ -101,18 +101,28 @@ const ENTRIES: readonly Entry[] = [
   },
 ];
 
+/**
+ * One entry.
+ *
+ * The claim used to be set in `t-label` — 11px, uppercase, +0.09em tracked mono
+ * — as were the other six. That put 214 words of running prose in the least
+ * readable setting available anywhere in the system, and it was the single
+ * largest contributor to the page's 11px-uppercase word count. Uppercase
+ * tracked micro-type is a device for labels of two or three words; a
+ * thirteen-word clause set that way is unreadable at a glance and doubly so
+ * while it is moving.
+ *
+ * So: the source stays a label, because it is one. The claim is sentence-case
+ * `t-data`. The status — which is provenance, and the reason this band exists —
+ * carries Proof.
+ */
 function EntryLine({ entry, muted = false }: { entry: Entry; muted?: boolean }) {
   const body = (
     <>
       <span className="t-label text-ink-800 group-hover:text-sodium-300">{entry.source}</span>
-      <span aria-hidden className="t-label text-ink-300">
-        ⏐
-      </span>
-      <span className="t-label text-ink-600">{entry.claim}</span>
-      <span aria-hidden className="t-label text-ink-300">
-        ⏐
-      </span>
-      <span className="t-micro text-ink-600">{entry.status}</span>
+      <span aria-hidden className="block h-3 w-px shrink-0 bg-ink-300" />
+      <span className="t-data text-ink-700 group-hover:text-ink-900">{entry.claim}</span>
+      <span className="t-data-sm text-proof-300">{entry.status}</span>
       {entry.external ? <span className="sr-only"> (opens in a new tab)</span> : null}
     </>
   );
@@ -171,11 +181,14 @@ export default function RecordTape() {
     <section
       id="record"
       aria-label="The record"
-      className="rounded-0 border-y border-ink-250 bg-ink-050"
+      className="instrument raised rounded-0 border-y border-ink-250 bg-ink-100"
     >
       <div className="flex h-16 items-stretch">
         <p className="flex shrink-0 items-center gap-3 border-r border-ink-250 px-5">
-          <span aria-hidden className="block h-2 w-2 shrink-0 bg-sodium-300" />
+          {/* The one place a pulsing dot is allowed: this band is the only thing
+            * on the page that is genuinely running, and the dot says so. Opacity
+            * only, 2.4s, so it reads as "live" and not as an alarm. */}
+          <span aria-hidden className="animate-live block h-2 w-2 shrink-0 bg-sodium-300" />
           <span className="t-label text-ink-600">The record</span>
         </p>
         <div className="flex min-w-0 flex-1 items-center overflow-hidden">

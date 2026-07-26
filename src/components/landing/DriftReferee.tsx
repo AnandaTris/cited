@@ -31,8 +31,13 @@ const H = 280;
 const PAD = { top: 18, right: 16, bottom: 30, left: 40 } as const;
 const PLOT_W = W - PAD.left - PAD.right;
 const PLOT_H = H - PAD.top - PAD.bottom;
-const MIN = 20;
-const MAX = 80;
+/* The plotted domain, tightened. It used to be 20-80 against data that runs
+ * 38-78 before the interval and 30-76 after it, so a fifth of the plot was
+ * permanently empty above the highest line — which on a 300px chart is 60px of
+ * nothing at the exact point the eye lands. 28-82 keeps a little headroom for
+ * the interval envelope without reserving space no series ever reaches. */
+const MIN = 28;
+const MAX = 82;
 
 const BRAND = [
   52, 54, 51, 55, 58, 57, 60, 59, 62, 61, 59, 63, 66, 64, 41, 43, 40, 44, 46, 45, 47, 49, 52, 50,
@@ -89,7 +94,7 @@ const BAND = (() => {
   return [...upper, ...lower, "Z"].join(" ");
 })();
 
-const GRID = [20, 35, 50, 65, 80];
+const GRID = [30, 45, 60, 75];
 
 interface Mark {
   index: number;
@@ -136,7 +141,7 @@ export default function DriftReferee() {
   return (
     <div className="lp-drift grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_18rem] md:gap-gutter">
       <div className="self-start md:sticky md:top-[calc(var(--spacing-topbar)+1.5rem)]">
-        <figure className="m-0 rounded-0 border border-ink-250 bg-ink-050">
+        <figure className="instrument m-0 rounded-0 border border-ink-250 bg-ink-050">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-ink-250 bg-ink-100 px-4 py-2">
             <p className="t-label text-ink-600">Visibility rate · 24 runs · 95% interval</p>
             <SourceMark measured={false}>Illustration</SourceMark>
@@ -289,14 +294,23 @@ export default function DriftReferee() {
             * its own lane is what makes it read as an editorial layer rather
             * than a tooltip.
             *
-            * The lane's own header never animates, so while the notes are still
-            * clipped the reserved space reads as an empty instrument lane
-            * rather than as a panel that failed to render. */}
+            * THE LANE IS NOT ANIMATED, and that is a correction. It used to
+            * carry `lp-drift-annot`, the same clip-path reveal as the stems on
+            * the plot, which meant that on any browser with scroll timelines the
+            * lane rendered as a 240px empty box until the reader reached 60% of
+            * the section. The comment that used to sit here claimed the reserved
+            * space would "read as an empty instrument lane rather than as a
+            * panel that failed to render". It did not — it read as broken.
+            *
+            * It also broke the system's own rule. Scroll-triggered reveals are
+            * banned on text here, precisely because a paragraph that is not
+            * there yet is indistinguishable from a paragraph that is missing.
+            * The lane is text. Only the marks on the plot animate now. */}
           <figcaption className="border-t border-ink-250">
             <p className="border-b border-ink-250 px-4 py-2 t-label text-ink-600">
               Annotation lane · {MARKS.length} events · written by the referee
             </p>
-            <ol className="lp-drift-annot">
+            <ol>
               {MARKS.map((mark, i) => (
                 <li
                   key={mark.date}
@@ -316,14 +330,28 @@ export default function DriftReferee() {
         </figure>
       </div>
 
-      {/* Three states. Full opacity, immediately, no exceptions. */}
+      {/* Three states. Full opacity, immediately, no exceptions.
+        *
+        * 46vh per state, not 62. The taller value gave the copy column roughly
+        * 190vh against a chart that stops being interesting after the third
+        * annotation lands, which left a column of empty space beside the sticky
+        * panel for most of the scroll. The scroll distance still has to be long
+        * enough for the three reveals to read as sequential rather than
+        * simultaneous; 46vh is the shortest value that holds that. */}
       <div className="flex flex-col gap-10 md:gap-0">
-        {STATES.map((state) => (
+        {STATES.map((state, i) => (
           <div
             key={state.eyebrow}
-            className="flex flex-col justify-center md:min-h-[62vh]"
+            className="flex flex-col justify-center md:min-h-[46vh]"
           >
-            <Eyebrow className="text-ink-600">{state.eyebrow}</Eyebrow>
+            <Eyebrow className="flex items-center gap-2 text-ink-600">
+              <span
+                aria-hidden
+                className="block h-1.5 w-1.5 shrink-0 bg-sodium-300"
+                style={{ opacity: 1 - i * 0.28 }}
+              />
+              {state.eyebrow}
+            </Eyebrow>
             <p className="prose mt-3 text-ink-700">{state.body}</p>
           </div>
         ))}
