@@ -3,8 +3,27 @@
 **Purpose.** A handoff document. Anything a future session (or another device) needs
 to pick this up without re-deriving it. Updated as work lands, not at the end.
 
-**Branch:** `build/production-foundation`
-**Last updated:** 2026-07-27, session "light/dark toggle + ui-ux-pro-max"
+**Branch:** `build/production-foundation` — **committed and pushed**, in sync with
+`origin/build/production-foundation` (`git rev-list --left-right --count` returns `0 0`).
+**Last updated:** 2026-07-27, end of session "light/dark toggle + ui-ux-pro-max".
+**State on stopping:** clean tree, nothing staged, nothing to push.
+
+### Read this before you panic
+
+`main` is still just `b39a5b3 Initial commit from Create Next App` — one commit, a
+bare scaffold. If you land on `main` the project will look **deleted**: no `tests/`,
+no `src/lib/`, `src/app/` holding four files, and `npx vitest run` reporting "No test
+files found". Nothing is wrong. You are on the wrong branch.
+
+```bash
+git switch build/production-foundation
+```
+
+The same goes for `.gitignore`: `.claude/`, `.agents/`, `.gstack/` and
+`skills-lock.json` show up as untracked **on `main` only**, because the ignore rules
+are committed on the work branch and `main` still has the scaffold's `.gitignore`.
+
+Deciding whether to merge this branch into `main` is still open — see *Next up*.
 
 ---
 
@@ -51,8 +70,46 @@ This is finished, and I stop, when all seven hold:
 | 7 | Full verify: 372 tests / tsc / build 23 routes | **done** |
 | 8 | `DESIGN.md` Part −3 + false-claim correction | **done** |
 | 9 | Cross-polarity visual QA in a real browser | **done** |
-| 10 | `PROGRESS.md` entry | not started |
-| 11 | Re-measure dark `/` dominance (see open questions) | not started |
+| 10 | `PROGRESS.md` entry | **done** (commit `328ecd8`) |
+| 11 | Committed as 9 conventional commits, pushed | **done** (`c0eff2c`..`b861d0f`) |
+| 12 | Re-verified on the committed branch, not just the dirty tree | **done** |
+| 13 | Re-measure dark `/` dominance | not started |
+| 14 | 768px QA · `prefers-contrast` / `forced-colors` | not started |
+| 15 | Merge decision for `main` | not started |
+
+All seven conditions in the definition of done above are met. Items 13–15 are
+follow-on work, not unfinished work — the toggle itself is complete.
+
+### The nine commits
+
+```
+b861d0f chore: ignore session-local agent skills
+328ecd8 docs: record the design rebuild, the ground flip and the polarity toggle
+a151417 test: lock the palette's perceptual properties and the polarity machinery
+085049c feat(theme): make light and dark a reader preference, not a property of the route
+639aba8 feat(scan): carry the hero domain through to the grader
+ad651e9 fix(landing): set the record tape in prose and tighten the drift plot
+a6617c2 feat(landing): rewrite the hero as a real answer readout
+95967e5 refactor(app): mark disclosed plan ceilings with Proof, not the hatch
+c0eff2c feat(ui): add the editorial tier and give the honesty layer its own hue
+```
+
+`085049c` is deliberately large: it merges the Part −2 ground flip with the Part −3
+toggle. Both touch the same six files and **neither had ever been committed**, so
+splitting them would have meant hunk-level surgery to manufacture an intermediate
+state that never existed. If a reviewer wants them separate, that is a rewrite of
+this commit, not a fix.
+
+### Verified on the committed branch
+
+Re-run after committing, not just on the dirty tree — the earlier numbers were
+measured before the commits existed, which is a real gap and is now closed:
+
+```
+npx vitest run     372 passed, 13 files
+npx tsc --noEmit   clean
+npx next build     compiled, 23/23 static pages
+```
 
 ---
 
@@ -213,17 +270,35 @@ Composited over `ink-000` the real ratio is **7.99:1**. Not a bug.
 
 ---
 
-## Not implemented yet
+## Next up
 
-1. **`PROGRESS.md` entry.** Its header still reads "349 tests across 12 files"
-   and describes the ground flip as the most recent work.
-2. **Re-measure dark `/`.** See the open question below — dark mode is
-   measurably the weaker ground on the marketing page and that number should be
-   captured the same way Parts −1 and −2 captured theirs, before anyone calls
-   dark mode shipped.
-3. **`prefers-contrast` / forced-colors** has not been considered at all.
-4. **Wider viewport QA.** 390 and 1440 are covered on all four routes; 768 is
-   not, and the `lg:` breakpoint for the nav toggle sits between them.
+Ordered by what I would do first on returning.
+
+1. **Decide `main`.** The branch is pushed; `origin/build/production-foundation`
+   exists, so a PR can be opened now. `main` is a bare scaffold, so this is
+   really "does the product become `main`, and squash or merge?" That is a call
+   for a human, which is why I left it.
+2. **Re-measure dark `/`.** The one known regression. Capture it the same way
+   Parts −1 and −2 captured theirs — first viewport at 1440×900, luminance-band
+   share, chromatic-pixel share — so the tradeoff is a number rather than an
+   impression. See the open question below.
+3. **768px QA.** 390 and 1440 are covered on all four routes in both polarities.
+   768 is not, and the `lg:` breakpoint that hides the nav toggle sits between
+   them — so 768 is exactly where it is least tested.
+4. **`prefers-contrast` and `forced-colors`.** Never considered, on either
+   ground. Windows high-contrast mode will currently do whatever it does.
+5. **Delete `local.md` when this branch merges,** or fold it into `PROGRESS.md`.
+   It is a working document for an unfinished branch, and stale plans are worse
+   than none.
+
+### Not started, deliberately
+
+- **No visual-regression snapshots.** The polarity work is held by unit tests over
+  `globals.css` plus one manual browser pass. That catches token and structural
+  drift and would not catch a layout regression in either ground.
+- **The toggle has no "why" affordance.** No tooltip, no help text. Judged
+  unnecessary for a three-word labelled control; revisit if anyone asks what
+  "Auto" means.
 
 ### Known open questions
 
@@ -294,11 +369,16 @@ Composited over `ink-000` the real ratio is **7.99:1**. Not a bug.
 ## How to pick this up
 
 ```bash
+git switch build/production-foundation   # FIRST. main is a bare scaffold.
+git log --oneline -9                     # expect c0eff2c..b861d0f
+
 npx vitest run          # 372 across 13 files
-npx tsc --noEmit
+npx tsc --noEmit        # clean
 npx next build          # 23 routes
 npx next dev            # then toggle Auto/Light/Dark in any page's chrome
 ```
+
+If `vitest` says "No test files found", you are on `main`. Switch branches.
 
 To force a polarity without the UI: `localStorage.setItem('cited-theme','dark')`
 then reload. `localStorage.removeItem('cited-theme')` returns you to Auto.
