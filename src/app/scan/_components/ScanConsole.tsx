@@ -90,6 +90,18 @@ export interface ScanConsoleProps {
   templates: readonly PublicPromptTemplate[];
   maxPrompts: number;
   runsPerHour: number;
+  /**
+   * A domain carried over from the landing page's hero field, via `?domain=`.
+   *
+   * The hero asks for a domain because self-referential encoding is the
+   * strongest engagement effect in the literature — a page that measures the
+   * reader beats any page that describes measurement. That only pays off if the
+   * value survives the navigation; asking twice is worse than not asking on the
+   * landing page at all.
+   *
+   * Sanitised on the server before it reaches here. Nothing is stored.
+   */
+  initialDomain?: string;
 }
 
 export default function ScanConsole({
@@ -98,8 +110,9 @@ export default function ScanConsole({
   templates,
   maxPrompts,
   runsPerHour,
+  initialDomain = "",
 }: ScanConsoleProps) {
-  const [domain, setDomain] = useState("");
+  const [domain, setDomain] = useState(initialDomain);
   const [category, setCategory] = useState("");
   const [brand, setBrand] = useState("");
   const [state, formAction, pending] = useActionState(runScan, IDLE);
@@ -133,7 +146,7 @@ export default function ScanConsole({
     <div className="mx-auto w-full max-w-page px-5 sm:px-8">
       {!measured ? <ModelledBanner reason={coverage.label} /> : null}
 
-      <div className="grid rounded-0 border border-ink-250 bg-ink-050 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <div className="instrument grid rounded-0 border border-ink-250 bg-ink-050 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         {/* ------------------------------------------------------------- */}
         {/* Input */}
         {/* ------------------------------------------------------------- */}
@@ -696,7 +709,9 @@ function PromptRow({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 pl-[calc(0.75rem+1.4ch)]">
-        {!measured && !failure ? <Tag tone="hatch">Simulated</Tag> : null}
+        {/* Simulated is a disclosed limit (Proof); a failed request is a fault
+            (hatch). Two different claims, two different marks. */}
+        {!measured && !failure ? <Tag tone="proof">Simulated</Tag> : null}
         {failure ? (
           <Tag tone="hatch">Could not run</Tag>
         ) : present && result ? (
@@ -775,10 +790,23 @@ function PromptRow({
  * The one thing on this page that must never be missed.
  *
  * It is the full width of the report, it sits directly above the score with no
- * gap when `attached`, it is not collapsible, and it is hatched — the system's
- * mark for "this surface is not a measurement". It carries no hue deliberately:
- * red would read as a failure the visitor can dismiss, and Sodium would read as
- * a badge. Hatch reads as "not what you think it is", which is the claim.
+ * gap when `attached`, it is not collapsible, and it is set in Proof — the
+ * system's mark for a limit we chose and disclosed.
+ *
+ * WHY THIS IS PROOF AND NOT THE HATCH IT USED TO BE
+ *
+ * The old reasoning was that a hue would read as an alarm: red would look like
+ * a failure the visitor can dismiss, Sodium would look like a badge, and the
+ * hatch read as "not what you think it is". The instinct was right and the
+ * execution was measurably wrong — a texture over unreliable data lowers trust
+ * in it *and* the odds of reading it correctly (study cited in
+ * src/components/CoverageNote.tsx), which is the exact opposite of what a
+ * banner whose whole job is to be believed needs to do.
+ *
+ * Proof keeps the half that mattered: cyan is nowhere in the up/down
+ * vocabulary, so "this is a simulation" still cannot be misread as "you lost".
+ * The solid 6px dot replaces the texture as the thing that catches the eye, and
+ * the hatch stays behind for runs that actually failed — "Could not run" above.
  */
 function ModelledBanner({
   reason,
@@ -790,11 +818,14 @@ function ModelledBanner({
 }) {
   return (
     <div
-      className={`hatch rounded-0 border border-ink-300 bg-ink-050 px-5 py-4 ${
+      className={`rounded-0 border border-proof-500 bg-proof-tint px-5 py-4 ${
         attached ? "border-b-0" : "mb-6"
       }`}
     >
-      <p className="t-label-lg text-ink-900">Modelled — not a measurement</p>
+      <p className="t-label-lg flex items-center gap-2 text-proof-300">
+        <span aria-hidden className="block h-1.5 w-1.5 shrink-0 bg-proof-300" />
+        Modelled — not a measurement
+      </p>
       <p className="t-prose-sm mt-2 max-w-[80ch] text-ink-700">{reason}</p>
     </div>
   );
@@ -871,16 +902,22 @@ function Cell({ label, value, note }: { label: string; value: string; note: stri
 }
 
 /**
- * Three states, three marks, no colour except the one the answer tape already
- * uses: present is Sodium, absent is an empty hairline cell, and "we could not
- * ask" is hatched. Absence is never a red X — an empty cell on a dense grid is
- * the most legible thing there is.
+ * Four states, four marks: present is Sodium, absent is an empty hairline cell,
+ * a limit we disclosed is Proof, and something that actually went wrong at
+ * runtime keeps the hatch. Absence is never a red X — an empty cell on a dense
+ * grid is the most legible thing there is.
+ *
+ * `proof` and `hatch` used to be the same tone, and splitting them is the whole
+ * point. "Simulated" is a limit this product chose and published; "Could not
+ * run" is an accident. Rendering the first as a grey texture cost us trust in
+ * the row it was qualifying — see src/components/CoverageNote.tsx for the study
+ * — while the second is genuinely a fault and reads correctly as one.
  */
 function Tag({
   tone,
   children,
 }: {
-  tone: "present" | "absent" | "hatch";
+  tone: "present" | "absent" | "proof" | "hatch";
   children: React.ReactNode;
 }) {
   const style =
@@ -888,7 +925,9 @@ function Tag({
       ? "border-sodium-500 bg-sodium-tint text-sodium-300"
       : tone === "absent"
         ? "border-ink-300 text-ink-600"
-        : "hatch border-ink-300 text-ink-600";
+        : tone === "proof"
+          ? "border-proof-500 bg-proof-tint text-proof-300"
+          : "hatch border-ink-300 text-ink-600";
 
   return (
     <span className={`t-label inline-flex items-center rounded-1 border px-1.5 py-0.5 ${style}`}>
