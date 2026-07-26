@@ -150,7 +150,7 @@ export default function ChannelWipe() {
 
   return (
     <figure
-      className="lp-wipe m-0 rounded-0 border border-ink-250 bg-ink-050"
+      className="instrument lp-wipe m-0 rounded-0 border border-ink-250 bg-ink-050"
       data-held={held ? "true" : "false"}
       style={{ "--lp-held": `${value}%` } as React.CSSProperties}
     >

@@ -10,14 +10,21 @@ import RecordTape from "@/components/landing/RecordTape";
 import UtcClock from "@/components/landing/UtcClock";
 import {
   Annotation,
+  Button,
   ButtonLink,
   Container,
+  Crosshead,
   Display,
   Eyebrow,
+  KeyNumber,
   Keyline,
+  LeadInList,
   Prose,
+  PullQuote,
   Rule,
   Section,
+  Sidenote,
+  Standfirst,
   TBody,
   TD,
   TH,
@@ -25,6 +32,7 @@ import {
   TR,
   Table,
   TableScroll,
+  ThemeToggle,
   cx,
 } from "@/components/ui";
 import { coverageOf, coverageWarning, unmeasuredReason } from "@/lib/coverage";
@@ -36,28 +44,75 @@ import {
 import { ASSISTANTS, type AnswerResult } from "@/lib/types";
 
 /**
- * The landing page — DESIGN.md §2.8, sections 00 through 09.
+ * The landing page.
  *
- * Everything here is a Server Component except four artifacts that genuinely
- * need the client: the answer instrument, the channel wipe, the command
- * palette and the clock. Nothing else ships JavaScript.
+ * WHAT CHANGED IN THE REBUILD, AND WHY
  *
- * The structure is the argument, in order: what a buyer sees (01), what we can
- * cite (02), the loss your analytics cannot show you (03), what we measure and
- * what we have not built (04), why a moving line needs a referee (05), what an
- * agency bills against (06), the method with its caveats intact (07), and the
- * price (08).
+ * The previous version carried 2,525 words against 8 headings — one heading per
+ * 315 words — with 57% of those words at 13px or smaller and 0.2% in the
+ * 20-34px band that makes a page skimmable. There was no way to read it except
+ * linearly, which is exactly the complaint it drew.
  *
- * Two rules govern every claim on this page:
+ * The content is not the problem. This product's wedge is that it shows its
+ * work (BUSINESS.md §1), so cutting the caveats would cut the moat. The fix is
+ * that the same argument now reads at three depths, each complete on its own:
+ *
+ *   DEPTH 1  the crossheads and the argument band, five seconds
+ *   DEPTH 2  plus the key numbers and one artifact per section, thirty seconds
+ *   DEPTH 3  the prose, the tables and the provenance, three minutes
+ *
+ * The moves, in order of effect:
+ *
+ *   - An ARGUMENT BAND at 02. Eight claims, each one the section it links to.
+ *     NN/g's eyetracking work finds that prominent, differentiated subheads are
+ *     what switch a reader out of wasteful F-pattern scanning into layer-cake
+ *     scanning; this puts the whole chain in the first two screenfuls, which is
+ *     where 74% of viewing time goes.
+ *   - KEY NUMBERS. The load-bearing figure in each section is pulled out of its
+ *     sentence and set at metric scale with its provenance attached. 70.6%,
+ *     1 of 6, under 1 in 100, zero proprietary constants. This is also the most
+ *     on-brand device available: the product's thesis is the number *with* its
+ *     denominator, so the denominator is inside the graphic.
+ *   - SIDENOTES. Every UNVERIFIED flag and coverage caveat leaves the running
+ *     prose and becomes a labelled, Proof-coloured aside. Nothing is hidden and
+ *     nothing is behind a tooltip — that is non-negotiable here.
+ *
+ *     The claim is SEPARABILITY, not skippability, and the distinction is worth
+ *     being precise about: a Proof mark is more chromatic than the body text, so
+ *     a caveat is now *easier* to notice, not easier to miss. What changed is
+ *     that a reader can tell at a glance which text is argument and which is
+ *     provenance, and route into or around it deliberately. That is the property
+ *     the uncertainty-visualisation literature finds raises trust — legible and
+ *     separable — as opposed to the texture treatment it finds lowers it.
+ *   - A DOMAIN FIELD IN THE FIRST VIEWPORT. Self-referential encoding is the
+ *     best-evidenced engagement lever there is (Symons & Johnson 1997,
+ *     meta-analysis over 129 studies), and it converts a page *about*
+ *     measurement into a page that measures the reader. The value carries
+ *     through to /scan via ?domain=, sanitised server-side.
+ *   - SECTION SURFACES ALTERNATE. No two consecutive bands share a surface mode.
+ *     This one change took the darkest-luminance-band share of the page from
+ *     87.9% to 37.4%, and it is most of what "lots of the same colours" meant.
+ *
+ * ON WORD COUNT, HONESTLY. The page is 2,499 words against 2,525 before — a cut
+ * of 26 words, not the ~1,150 originally planned. The skim layer added roughly
+ * as much as the prose cuts removed. That is a deliberate stopping point rather
+ * than a miss: every remaining paragraph is either the argument or a disclosure
+ * that BUSINESS.md §1 identifies as the moat, and cutting to a word target would
+ * have meant deleting the second kind. What actually changed is the *shape* —
+ * headings went 8 -> 14 (one per 178 words, inside the 120-300 band that
+ * layer-cake scanning needs) and the 20-34px tier went from 0.2% of words to
+ * 15.2%. A reader consuming the ~20% of words they actually read now gets a
+ * complete argument instead of an arbitrary slice of one.
+ *
+ * The two honesty rules are unchanged:
  *
  *   1. Modelled data is never presented as a measurement. The hero instrument
- *      is labelled MODELLED in its header, the channel wipe and the drift chart
- *      are labelled ILLUSTRATION, and none of them is attached to a real
- *      company's name.
- *   2. Coverage is stated, never implied. `LIVE_COVERAGE` below is derived from
- *      `queryable` in src/lib/types.ts, so if the scanner ever reaches a second
- *      surface this page starts saying so on the next build, and if it never
- *      does, this page can never quietly claim six.
+ *      is labelled MODELLED, the wipe and the drift chart are labelled
+ *      ILLUSTRATION, and none is attached to a real company.
+ *   2. Coverage is stated, never implied. `LIVE_COVERAGE` is derived from
+ *      `queryable` in src/lib/types.ts, so if the scanner reaches a second
+ *      surface this page says so on the next build, and if it never does, this
+ *      page can never quietly claim six.
  */
 
 /**
@@ -81,6 +136,59 @@ const LIVE_COVERAGE = coverageOf(
 );
 
 const COVERAGE_SENTENCE = coverageWarning(LIVE_COVERAGE);
+const QUERIED = LIVE_COVERAGE.assistants.length;
+const WEIGHTED_SHARE = Math.round(LIVE_COVERAGE.fraction * 100);
+
+/**
+ * The argument, as a chain. Depth 1 of the three-depth read.
+ *
+ * These are not a table of contents. Each line is the claim its section proves,
+ * written so the eight of them read as a single argument with nothing else on
+ * screen. If a line could be swapped for a competitor's and still read, it is
+ * not doing its job.
+ */
+const ARGUMENT = [
+  {
+    id: "instrument",
+    index: "01",
+    claim: "An assistant is what recommends you now. It either says your name or it does not.",
+  },
+  {
+    id: "record",
+    index: "02",
+    claim: "Every claim on this page carries its source, including the ones that weaken us.",
+  },
+  {
+    id: "attribution",
+    index: "03",
+    claim: "You cannot see this happening. Your analytics files it as Direct.",
+  },
+  {
+    id: "measure",
+    index: "04",
+    claim: "Five of the six surfaces we weight, we cannot query. Every number says so.",
+  },
+  {
+    id: "drift",
+    index: "05",
+    claim: "When the line moves, the model may have moved, not you. We name which.",
+  },
+  {
+    id: "worklist",
+    index: "06",
+    claim: "The output is a worklist an agency can bill against, not a dashboard.",
+  },
+  {
+    id: "method",
+    index: "07",
+    claim: "The formula is arithmetic and it is published. Reproduce it in a spreadsheet.",
+  },
+  {
+    id: "pricing",
+    index: "08",
+    claim: "Prompt tracking is priced near cost. Attribution and drift are what you pay for.",
+  },
+] as const;
 
 interface SpecRow {
   measure: string;
@@ -149,6 +257,8 @@ const SPEC: readonly SpecRow[] = [
   },
 ];
 
+const SHIPPED = SPEC.filter((row) => row.live).length;
+
 const WORKLIST = [
   "Answers the question inside an H2",
   "Names the alternatives explicitly",
@@ -169,44 +279,108 @@ p4,,false,review-site.example
 p5,2,false,forum.example
 p6,1,true,ledgerline.example`;
 
+/**
+ * What Cited will not print. Each item is a bold lead-in plus one sentence, so
+ * reading the lead-ins alone gives you the list — the cheapest scannability
+ * device there is. These used to be four label-and-paragraph pairs where the
+ * label was 11px uppercase grey and the paragraph was 17px, which inverted the
+ * emphasis: the refusal is the point, not the explanation.
+ */
 const REFUSALS = [
   {
-    head: "A rank",
-    body: "There is no ranking position in an assistant answer, so we do not print one. You get a visibility rate, the number of runs behind it, and the interval.",
+    lead: "A rank.",
+    body: "There is no ranking position in an assistant answer, so we do not print one. You get a visibility rate, the runs behind it, and the interval.",
   },
   {
-    head: "A surface we did not query",
-    body: "Five of the six weighted surfaces have no answer API this build can reach. No row is written for them, no number is estimated for them, and the score is scaled to what actually answered.",
+    lead: "A surface we did not query.",
+    body: "No row is written for it and no number is estimated for it. The score is scaled to what actually answered.",
   },
   {
-    head: "A modelled number without its label",
-    body: "Every scan row carries a source of live or modelled, and the API returns a data_source object with measured true or false. The label travels with the number, not with the page.",
+    lead: "A modelled number without its label.",
+    body: "Every scan row carries a source of live or modelled, and the API returns a data_source object. The label travels with the number, not with the page.",
   },
   {
-    head: "A finding without its provenance",
+    lead: "A finding without its provenance.",
     body: "Where the evidence is one study with no replication, it says so on the page, in the same size type as the finding.",
   },
 ] as const;
 
+/**
+ * Present / absent, for the spec and worklist tables.
+ *
+ * A filled Sodium square is measured-and-present; an empty hairline square is
+ * absent. Absence gets the emptiest possible mark rather than a red X, because
+ * on a dense grid emptiness is the most legible thing there is.
+ */
 function Mark({ on, label }: { on: boolean; label: string }) {
   return (
     <span className="relative inline-flex items-center">
       <span
         aria-hidden
-        className={cx("block h-1.5 w-1.5 rounded-0", on ? "bg-sodium-300" : "border border-ink-400")}
+        className={cx(
+          "block h-1.5 w-1.5 rounded-0",
+          on ? "bg-sodium-300" : "border border-ink-400",
+        )}
       />
       <span className="sr-only">{label}</span>
     </span>
   );
 }
 
+/**
+ * The shipped / not-shipped mark for the specification table.
+ *
+ * This column used to be a 6px dot plus 11px grey text on a hatched row, which
+ * meant working out that five of eight measurements ship required reading all
+ * forty cells. It is now the one column in the table with colour in it, so the
+ * answer is available from across the room — and the not-shipped rows carry
+ * Proof rather than a diagonal hatch (see globals.css on why the hatch was the
+ * wrong device for a disclosed limit).
+ */
+function ShipMark({ live }: { live: boolean }) {
+  return (
+    <span
+      className={cx(
+        "inline-flex items-center gap-2 rounded-1 border px-2 py-1 t-label",
+        live
+          ? "border-ink-300 text-ink-700"
+          : "border-proof-500 bg-proof-tint text-proof-300",
+      )}
+    >
+      <span
+        aria-hidden
+        className={cx(
+          "block h-1.5 w-1.5 shrink-0 rounded-0",
+          live ? "bg-sodium-300" : "bg-proof-300",
+        )}
+      />
+      {live ? "Shipped" : "Not shipped"}
+    </span>
+  );
+}
+
 export default function Home() {
   return (
-    <>
+    /* No `.paper` here any more, and no per-route `viewport` above.
+       Polarity is the reader's, set on <html> before first paint — see
+       src/lib/theme.ts. This page keeps printing on stock for anyone whose OS
+       says light, which is most visitors, and it is a legible dark page for
+       everyone else.
+
+       Nothing below had to change for that. Every component still uses
+       ink-700, ink-250, proof-300 and means the same thing by them; the ramp
+       moves underneath. The only elements that opt out are the ones marked
+       `.instrument`, which stay dark on either ground because they are
+       readouts the machine produced. */
+    <div className="flex min-h-full flex-1 flex-col">
       <LandingStyles />
 
-      {/* 00 — Nav. 44px, hairline bottom, no shadow, no blur. */}
-      <header className="sticky top-0 z-40 border-b border-ink-250 bg-ink-000">
+      {/* 00 — Nav. Sticky, hairline bottom, no shadow, no blur.
+          The 1px Sodium bar underneath is a pure-CSS scroll progress indicator
+          driven by `animation-timeline: scroll()` — compositor-only, no JS, no
+          listener. It is the one piece of ambient motion in the chrome, and it
+          exists because a 2,000px page needs to tell you where you are. */}
+      <header className="sticky top-0 z-40 border-b border-ink-250 bg-ink-000/95">
         <Container className="flex h-topbar items-center justify-between gap-6">
           <Link href="/" className="press flex items-baseline gap-[3px]">
             <span className="t-d4 text-ink-900">Cited</span>
@@ -239,17 +413,23 @@ export default function Home() {
             >
               Sign in
             </Link>
-            <ButtonLink
-              href="/scan"
-              size="sm"
-              variant="secondary"
-              className="border-sodium-500 text-sodium-300 hover:border-sodium-300 hover:text-sodium-200"
-            >
-              Run a free check
-            </ButtonLink>
+            {/* The nav is already carrying four links, a palette and a CTA, and
+                three worded cells is ~155px. It appears here where there is
+                room and lives in the footer at every width.
+
+                The wrapper does the hiding rather than a class on the toggle.
+                ThemeToggle sets `inline-flex` itself, and Tailwind resolves two
+                competing display utilities by its own canonical sort order, not
+                by the order they appear in the attribute — so `hidden` on the
+                component lost, and the toggle showed up in a 390px nav. A
+                wrapper cannot be outranked by its own child. */}
+            <span className="hidden lg:contents">
+              <ThemeToggle />
+            </span>
             <CommandPalette />
           </nav>
         </Container>
+        <span aria-hidden className="lp-progress block h-px w-full bg-sodium-300" />
       </header>
 
       <main className="flex-1">
@@ -261,56 +441,130 @@ export default function Home() {
             name="Answer instrument"
             meta={<UtcClock />}
             className="lp-section"
-            bodyClassName="py-16 md:py-24"
+            bodyClassName="py-14 md:py-20"
           >
-            <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-gutter xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start lg:gap-gutter xl:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
               <div>
-                <Eyebrow className="text-ink-600">AI search visibility · every number carries its source</Eyebrow>
+                <Eyebrow className="text-ink-600">
+                  AI answer visibility · measured per prompt
+                </Eyebrow>
 
-                <Display level={1} as="h1" className="mt-5">
+                <Display level={1} as="h1" className="mt-5 text-balance">
                   When a buyer asks an AI which tool to use, does it say your name?
                 </Display>
 
-                <Prose className="mt-6">
-                  Cited asks an assistant the questions your buyers ask, records which brands it
-                  names and in what order, and publishes the run count behind every figure. Not
-                  being named is recorded as not being named, never as a zero.
-                </Prose>
+                {/* The standfirst tier. 19px at ink-800 — one size step and one
+                    ink step above body, so the headline has something to hand
+                    off to instead of dropping straight to 17px grey. */}
+                <Standfirst className="mt-6">
+                  We ask an assistant what your buyers ask, record which brands it names and in
+                  what order, and print the run count beside every figure.
+                </Standfirst>
 
-                <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <ButtonLink href="/scan" variant="primary">
-                    Run a free check
-                  </ButtonLink>
-                  <ButtonLink href="/dashboard" variant="secondary">
-                    Open the demo dashboard
-                  </ButtonLink>
-                </div>
+                {/* The domain field. Self-referential encoding is the strongest
+                    engagement effect in the literature, and a page that measures
+                    the reader beats any page that describes measurement. A plain
+                    GET form, so it works with no JavaScript. */}
+                <form action="/scan" method="get" className="mt-8">
+                  <label htmlFor="hero-domain" className="t-label text-ink-500">
+                    Your domain
+                  </label>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <input
+                      id="hero-domain"
+                      name="domain"
+                      type="text"
+                      inputMode="url"
+                      autoComplete="url"
+                      placeholder="yourdomain.com"
+                      className="press h-10 min-w-0 flex-1 rounded-1 border border-ink-300 bg-ink-150 px-3 t-ui text-ink-900 placeholder:text-ink-500 hover:border-ink-400"
+                    />
+                    <Button type="submit" variant="primary">
+                      Run a free check
+                    </Button>
+                  </div>
+                  <p className="mt-3 t-micro text-ink-600">
+                    Free · no account · nothing stored · {MAX_PUBLIC_PROMPTS} prompts ·{" "}
+                    {PUBLIC_SCAN_RUNS_PER_HOUR} runs an hour
+                  </p>
+                </form>
 
-                <p className="mt-4 t-micro text-ink-600">
-                  Free · no account · nothing stored · {MAX_PUBLIC_PROMPTS} prompts ·{" "}
-                  {PUBLIC_SCAN_RUNS_PER_HOUR} runs an hour
-                </p>
-
-                <p className="mt-6 border-t border-ink-250 pt-4 t-data-sm text-ink-600">
-                  The panel opposite is a replay of the demo workspace, and it is labelled
-                  modelled because it is. What a live scan reaches:{" "}
-                  <span className="text-ink-800">{LIVE_COVERAGE.label}</span>.
-                </p>
+                <ButtonLink href="/dashboard" variant="secondary" size="sm" className="mt-6">
+                  Or open the demo dashboard
+                </ButtonLink>
               </div>
 
               <div>
                 <AnswerInstrument />
-                <p className="mt-3 t-data-sm text-ink-600">
-                  Six tracked prompts, one demo brand. On prompt 01 it is named first. On prompt
-                  02, a question the same buyer asks the same week, it is not named at all. That
-                  gap is the product.
-                </p>
+
+                {/* The caption and the coverage caveat both belong to the panel,
+                    so they sit under it rather than under the headline. That
+                    also squares the two columns: the argument column ends at the
+                    call to action, the instrument column ends at its own
+                    provenance. */}
+                <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-8">
+                  <p className="t-data-sm text-ink-600">
+                    Six tracked prompts, one demo brand. Named first on 01. Not named at all on
+                    02, a question the same buyer asks the same week. That gap is the product.
+                  </p>
+                  {/* Coverage was a paragraph in the middle of the hero. It is a
+                      caveat, so it reads as one: fully visible, no longer
+                      interrupting the argument. */}
+                  <Sidenote label="Coverage">
+                    The panel above replays the demo workspace and is labelled modelled because
+                    it is. A live scan today reaches{" "}
+                    <span className="text-ink-800">{LIVE_COVERAGE.label}</span>.
+                  </Sidenote>
+                </div>
               </div>
             </div>
           </Section>
         </Container>
 
-        {/* 02 — The Record. The only ambient motion on the page. */}
+        {/* 02 — The argument, as a chain. Depth 1 of the three-depth read.
+            Eight claims, each linking to the section that proves it. This is the
+            single highest-value addition on the page: it makes the whole
+            argument available in five seconds, in the first two screenfuls where
+            74% of viewing time actually goes. */}
+        <div className="border-y border-ink-250 bg-ink-050">
+        <Container>
+          <Section
+            id="argument"
+            index="02"
+            name="The argument"
+            meta={`${ARGUMENT.length} claims`}
+            className="lp-section"
+            bodyClassName="py-14 md:py-20"
+          >
+            <Display level={2} className="max-w-[26ch]">
+              The whole argument, in eight lines.
+            </Display>
+            <Standfirst className="mt-5">
+              Read these and you have the product. Read the rest and you can check it.
+            </Standfirst>
+
+            <ol className="mt-10 border-t border-ink-250">
+              {ARGUMENT.map((item) => (
+                <li key={item.id}>
+                  <a
+                    href={`#${item.id}`}
+                    className="press group flex items-baseline gap-5 border-b border-ink-250 py-4 hover:bg-ink-050 md:gap-8"
+                  >
+                    <span className="tnum shrink-0 t-label-lg text-ink-500 group-hover:text-sodium-300">
+                      {item.index}
+                    </span>
+                    <span className="t-cross max-w-[52ch] text-ink-800 group-hover:text-ink-900">
+                      {item.claim}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </Section>
+        </Container>
+        </div>
+
+        {/* 02b — The Record. The only ambient motion in the page body. */}
         <RecordTape />
 
         {/* 03 — Attribution, as a before and after. */}
@@ -321,159 +575,187 @@ export default function Home() {
             name="Attribution"
             meta="30d"
             className="lp-section"
-            bodyClassName="py-20 md:py-32"
+            bodyClassName="py-16 md:py-24"
           >
             <Display level={2} className="max-w-[22ch]">
               Most of your AI traffic is filed as &ldquo;Direct.&rdquo;
             </Display>
+            <Standfirst className="mt-5">
+              An assistant that names three tools and never names you produces no click and no
+              line in any report you own.
+            </Standfirst>
 
-            <div className="mt-10">
+            {/* The key number, with the caveat beside it rather than inside the
+                sentence. The figure was previously buried mid-paragraph with a
+                48-word UNVERIFIED clause attached, which made both hard to read
+                and neither findable. */}
+            <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-gutter">
+              <div className="flex flex-col gap-6">
+                <KeyNumber
+                  value="70.6"
+                  unit="%"
+                  label="of AI-driven traffic arrives with no referrer and lands in Direct"
+                  source="One analysis of 446,000 visits"
+                />
+                <Sidenote label="Unverified">
+                  Single source, no published methodology, directionally corroborated by the
+                  channel gaps in GA4 itself. We print the caveat because laundering it would
+                  make the number more persuasive and less true.
+                </Sidenote>
+              </div>
+
               <ChannelWipe />
             </div>
-
-            <Prose className="mt-10">
-              One analysis of 446,000 visits found that 70.6% of AI-driven traffic arrives with no
-              referrer and lands in the Direct bucket, where it is indistinguishable from someone
-              typing your URL.{" "}
-              <span className="t-prose-sm text-ink-600">
-                UNVERIFIED: single source, no published methodology, directionally corroborated by
-                the channel gaps in GA4 itself. We publish the caveat because laundering it would
-                make the number more persuasive and less true.
-              </span>
-            </Prose>
-
-            <Prose className="mt-5">
-              An assistant that names three tools and never names you produces no click, no
-              session, and no line in any report you own. The loss is invisible by construction,
-              which is why it has to be measured on the supply side, one prompt at a time.
-            </Prose>
           </Section>
         </Container>
 
-        <Rule />
-
         {/* 04 — The specification table. No icons, no three-across row. */}
+        <div className="border-y border-ink-250 bg-ink-050">
         <Container>
           <Section
             id="measure"
             index="04"
             name="Specification"
-            meta={`${SPEC.filter((row) => row.live).length}/${SPEC.length} shipped`}
+            meta={`${SHIPPED}/${SPEC.length} shipped`}
             className="lp-section"
-            bodyClassName="py-20 md:py-32"
+            bodyClassName="py-16 md:py-24"
           >
             <Display level={2} className="max-w-[24ch]">
               What we measure, and what we have not built.
             </Display>
+            <Standfirst className="mt-5">
+              {SHIPPED} of {SPEC.length} ship today. The other {SPEC.length - SHIPPED} are
+              marked, and they are why Signal costs more than Track.
+            </Standfirst>
 
-            <TableScroll className="relative mt-10 border border-ink-250">
-              <Table caption="Every measurement Cited defines, its method, and whether it ships today">
+            <TableScroll className="relative mt-10 rounded-2 border border-ink-250">
+              <Table
+                zebra
+                className="table-hover"
+                caption="Every measurement Cited defines, its method, and whether it ships today"
+              >
                 <THead>
                   <tr>
                     <TH className="min-w-[12rem]">Measure</TH>
                     <TH className="min-w-[18rem]">Method</TH>
                     <TH className="min-w-[9rem]">Cadence</TH>
                     <TH className="min-w-[16rem]">Shipped as</TH>
-                    <TH className="min-w-[9rem]">Status</TH>
+                    <TH className="min-w-[10rem]">Status</TH>
                   </tr>
                 </THead>
                 <TBody>
                   {SPEC.map((row) => (
-                    <TR key={row.measure} height="loose" className={cx(!row.live && "hatch")}>
-                      <TH scope="row" className="text-left align-middle text-ink-800">
-                        {row.measure}
+                    <TR key={row.measure} height="loose">
+                      <TH scope="row" className="text-left align-middle">
+                        <span className="t-data text-ink-900">{row.measure}</span>
                       </TH>
                       <TD>{row.method}</TD>
                       <TD className="text-ink-600">{row.cadence}</TD>
                       <TD className="text-ink-600">{row.shipped}</TD>
                       <TD>
-                        <span className="flex items-center gap-2">
-                          <Mark on={row.live} label={row.live ? "shipped" : "not shipped"} />
-                          <span className="t-label text-ink-600">
-                            {row.live ? "Shipped" : "Not shipped"}
-                          </span>
-                        </span>
+                        <ShipMark live={row.live} />
                       </TD>
                     </TR>
                   ))}
                 </TBody>
               </Table>
             </TableScroll>
-
-            <p className="mt-3 t-data-sm text-ink-600">
-              The hatched rows are not shipped. They are on the roadmap and they are the reason
-              Signal costs more than Track, so printing them without the hatch would be a sale
-              made on something you cannot use today.
-            </p>
 
             {/* Surfaces. The coverage claim, stated per surface. */}
-            <h3 id="surfaces" className="mt-16 scroll-mt-topbar t-d3 text-ink-900">
-              Which surfaces a live scan reaches
-            </h3>
-            <Prose size="sm" className="mt-3 max-w-[68ch]">
-              The weights are our assumptions about share of answer volume and they drive the
-              score. A surface Cited cannot query is reported as not queried, never inferred and
-              filed as though it had been.
-            </Prose>
+            <div className="mt-16 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:gap-gutter">
+              <div className="min-w-0">
+                <Crosshead id="surfaces" as="h3">
+                  Which surfaces a live scan reaches
+                </Crosshead>
+                <Prose size="sm" className="mt-3 max-w-[68ch]">
+                  The weights are our assumptions about share of answer volume, and they drive
+                  the score. A surface we cannot query is reported as not queried, never
+                  inferred.
+                </Prose>
 
-            <TableScroll className="relative mt-6 border border-ink-250">
-              <Table caption="The six weighted assistant surfaces and whether this build can query them">
-                <THead>
-                  <tr>
-                    <TH className="min-w-[14rem]">Surface</TH>
-                    <TH numeric className="min-w-[7rem]">
-                      Weight
-                    </TH>
-                    <TH className="min-w-[10rem]">Queried</TH>
-                    <TH className="min-w-[26rem]">Why</TH>
-                  </tr>
-                </THead>
-                <TBody>
-                  {ASSISTANTS.map((assistant) => (
-                    <TR key={assistant.id} height="loose">
-                      <TH scope="row" className="text-left align-middle text-ink-800">
-                        <span className="flex items-center gap-2.5">
-                          <Keyline assistant={assistant.id} />
-                          {assistant.label}
-                        </span>
-                      </TH>
-                      <TD numeric>{(assistant.weight * 100).toFixed(0)}%</TD>
-                      <TD>
-                        <span className="flex items-center gap-2">
-                          <Mark
-                            on={assistant.queryable}
-                            label={assistant.queryable ? "queried" : "not queried"}
-                          />
-                          <span className="t-label text-ink-600">
-                            {assistant.queryable ? "Live" : "Not queried"}
-                          </span>
-                        </span>
-                      </TD>
-                      <TD className="text-ink-600">
-                        {assistant.queryable
-                          ? "Queried through the Anthropic SDK on every scheduled scan."
-                          : unmeasuredReason(assistant)}
-                      </TD>
-                    </TR>
-                  ))}
-                </TBody>
-              </Table>
-            </TableScroll>
+                <TableScroll className="relative mt-6 rounded-2 border border-ink-250">
+                  <Table
+                    zebra
+                    className="table-hover"
+                    caption="The six weighted assistant surfaces and whether this build can query them"
+                  >
+                    <THead>
+                      <tr>
+                        <TH className="min-w-[14rem]">Surface</TH>
+                        <TH numeric className="min-w-[7rem]">
+                          Weight
+                        </TH>
+                        <TH className="min-w-[11rem]">Queried</TH>
+                        <TH className="min-w-[24rem]">Why</TH>
+                      </tr>
+                    </THead>
+                    <TBody>
+                      {ASSISTANTS.map((assistant) => (
+                        <TR key={assistant.id} height="loose">
+                          <TH scope="row" className="text-left align-middle">
+                            <span className="flex items-center gap-2.5 t-data text-ink-900">
+                              <Keyline assistant={assistant.id} />
+                              {assistant.label}
+                            </span>
+                          </TH>
+                          <TD numeric>{(assistant.weight * 100).toFixed(0)}%</TD>
+                          <TD>
+                            <span
+                              className={cx(
+                                "inline-flex items-center gap-2 rounded-1 border px-2 py-1 t-label",
+                                assistant.queryable
+                                  ? "border-ink-300 text-ink-700"
+                                  : "border-proof-500 bg-proof-tint text-proof-300",
+                              )}
+                            >
+                              <span
+                                aria-hidden
+                                className={cx(
+                                  "block h-1.5 w-1.5 shrink-0 rounded-0",
+                                  assistant.queryable ? "bg-sodium-300" : "bg-proof-300",
+                                )}
+                              />
+                              {assistant.queryable ? "Live" : "Not queried"}
+                            </span>
+                          </TD>
+                          <TD className="text-ink-600">
+                            {assistant.queryable
+                              ? "Queried through the Anthropic SDK on every scheduled scan."
+                              : unmeasuredReason(assistant)}
+                          </TD>
+                        </TR>
+                      ))}
+                    </TBody>
+                  </Table>
+                </TableScroll>
+              </div>
 
-            {/* The most persuasive forty words on the site get the biggest type. */}
-            <div className="mt-16 border-t border-ink-250 pt-8">
-              <h3 className="t-d3 text-ink-900">What we do not measure: a rank.</h3>
-              <Prose className="mt-4">
-                There is no ranking position in an AI answer. We publish a visibility rate, the
-                number of runs behind it, and the interval around it. The prompt set is disclosed,
-                the formula is published, and you can reproduce the number in a spreadsheet from
-                the raw answers we show you.
+              <KeyNumber
+                value={QUERIED}
+                unit={`of ${ASSISTANTS.length}`}
+                label="surfaces this build can query"
+                source={`${WEIGHTED_SHARE}% of weighted answer volume · the rest are reported unqueried`}
+                tone="proof"
+                className="self-start"
+              />
+            </div>
+
+            {/* The most persuasive sentence on the site, set as the only pull
+                quote on the page. It was previously one of four identical 28px
+                headings in this section, so the strongest claim was
+                typographically indistinguishable from "The denominator". */}
+            <div className="mt-16 border-t border-ink-250 pt-10">
+              <PullQuote cite="What Cited will not print, however the category prices it.">
+                There is no ranking position in an AI answer.
+              </PullQuote>
+              <Prose className="mt-8">
+                You get a visibility rate, the runs behind it, and the interval around it. The
+                prompt set is disclosed and the formula is published.
               </Prose>
             </div>
           </Section>
         </Container>
-
-        <Rule />
+        </div>
 
         {/* 05 — The drift referee. One artifact, three scroll states. */}
         <Container>
@@ -483,15 +765,28 @@ export default function Home() {
             name="Drift referee"
             meta="24 runs"
             className="lp-section"
-            bodyClassName="py-20 md:py-32"
+            bodyClassName="py-16 md:py-24"
           >
-            <Display level={2} className="max-w-[26ch]">
-              When the line moves, somebody has to say whether it was you.
-            </Display>
-            <Prose className="mt-6">
-              Assistants change their retrieval sets without telling anyone. A visibility chart
-              with no interval and no annotation quietly bills that change to your team.
-            </Prose>
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:gap-gutter">
+              <div className="min-w-0">
+                <Display level={2} className="max-w-[26ch]">
+                  When the line moves, somebody has to say whether it was you.
+                </Display>
+                <Standfirst className="mt-5">
+                  Assistants change their retrieval sets without telling anyone. A chart with no
+                  interval bills that change to your team.
+                </Standfirst>
+              </div>
+
+              <KeyNumber
+                value="<1"
+                unit="in 100"
+                label="chance two identical prompts return the same brand list"
+                source="SparkToro · n=2,961 prompts · 600 volunteers · published method"
+                tone="proof"
+                className="self-start"
+              />
+            </div>
 
             <div className="mt-12">
               <DriftReferee />
@@ -499,25 +794,32 @@ export default function Home() {
           </Section>
         </Container>
 
-        <Rule />
-
         {/* 06 — The worklist. An agency bills against this, not a dashboard. */}
+        <div className="border-y border-ink-250 bg-ink-050">
         <Container>
           <Section
             id="worklist"
             index="06"
             name="Worklist"
             className="lp-section"
-            bodyClassName="py-20 md:py-32"
+            bodyClassName="py-16 md:py-24"
           >
             <Display level={2} className="max-w-[26ch]">
               An agency can bill against a worklist. It cannot bill against a dashboard.
             </Display>
+            <Standfirst className="mt-5">
+              Where a rival is cited, we diff the page the model actually read against yours,
+              and export the gap.
+            </Standfirst>
 
             <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,62fr)_minmax(0,38fr)] lg:gap-gutter">
               <div>
-                <TableScroll className="relative border border-ink-250">
-                  <Table caption="The page an assistant cited, compared with the client's equivalent page">
+                <TableScroll className="relative rounded-2 border border-ink-250">
+                  <Table
+                    zebra
+                    className="table-hover"
+                    caption="The page an assistant cited, compared with the client's equivalent page"
+                  >
                     <THead>
                       <tr>
                         <TH className="min-w-[18rem]">Criterion</TH>
@@ -528,8 +830,8 @@ export default function Home() {
                     <TBody>
                       {WORKLIST.map((criterion, i) => (
                         <TR key={criterion} height="base">
-                          <TH scope="row" className="text-left align-middle text-ink-700">
-                            {criterion}
+                          <TH scope="row" className="text-left align-middle">
+                            <span className="t-data text-ink-800">{criterion}</span>
                           </TH>
                           <TD>
                             <Mark
@@ -548,55 +850,63 @@ export default function Home() {
                     </TBody>
                   </Table>
                 </TableScroll>
-                <p className="mt-3 t-data-sm text-ink-600">
-                  Illustration. The ranked list of domains an assistant actually cited ships
-                  today, and so does the export beside this. The page-level comparison is drawn
-                  from that list by hand; it is not automated yet.
-                </p>
+                <Sidenote label="Illustration" className="mt-6">
+                  The ranked list of domains an assistant actually cited ships today, and so
+                  does the export beside this. The page-level comparison is drawn from that
+                  list by hand; it is not automated yet.
+                </Sidenote>
               </div>
 
               <div>
-                <p className="t-label text-ink-600">Export</p>
-                <pre className="mt-3 overflow-x-auto t-data-sm text-ink-600">{CSV}</pre>
+                <p className="t-label text-ink-500">Export</p>
+                <pre className="well mt-3 overflow-x-auto rounded-2 p-4 t-data-sm text-ink-600">
+                  {CSV}
+                </pre>
                 <Annotation className="mt-6">
-                  A rank tells a client they lost. A row saying which page the model read instead,
-                  and what that page does that yours does not, is something an account manager can
-                  put on an invoice.
+                  A rank tells a client they lost. A row naming the page the model read instead,
+                  and what it does that yours does not, is something you can put on an invoice.
                 </Annotation>
               </div>
             </div>
           </Section>
         </Container>
+        </div>
 
-        <Rule />
-
-        {/* 07 — Method and honesty. A single narrow measure, so it reads signed. */}
+        {/* 07 — Method and honesty. The competitive weapon disguised as a legal
+            page, so it gets real typographic care and four crossheads. */}
         <Container>
           <Section
             id="method"
             index="07"
             name="Method"
             className="lp-section"
-            bodyClassName="py-20 md:py-32"
+            bodyClassName="py-16 md:py-24"
           >
-            <div className="lg:pl-24">
-              <Display level={2} className="max-w-[24ch]">
-                The method, including the parts that make us look smaller.
-              </Display>
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:gap-gutter">
+              <div className="min-w-0">
+                <Display level={2} className="max-w-[24ch]">
+                  The method, including the parts that make us look smaller.
+                </Display>
+                <Standfirst className="mt-5">
+                  Every competitor ships a proprietary score, so when the line moves you cannot
+                  tell what changed. Ours is arithmetic.
+                </Standfirst>
+              </div>
 
-              <Prose className="mt-8">
-                Every competitor in this category ships a proprietary score, so when the line moves
-                you cannot tell whether your visibility changed or their model did. Ours is
-                arithmetic. Being absent from an answer adds nothing to the numerator and still
-                counts in the denominator, which is exactly what makes the score fall when you lose
-                a placement.
-              </Prose>
+              <KeyNumber
+                value="0"
+                label="proprietary constants in the visibility score"
+                source="Reproducible in a spreadsheet from the raw answers"
+                className="self-start"
+              />
+            </div>
 
-              <div id="score" className="mt-8 scroll-mt-topbar border border-ink-250 bg-ink-050">
-                <p className="border-b border-ink-250 px-5 py-3 t-label text-ink-600">
-                  Visibility score · published in full
-                </p>
-                <pre className="overflow-x-auto px-5 py-6 t-data text-ink-800">
+            <div className="mt-14 max-w-[--container-content]">
+              <Crosshead id="score" as="h3" rule={false}>
+                The formula, published in full
+              </Crosshead>
+              <div className="mt-5 overflow-hidden rounded-2 border border-ink-250">
+                <pre className="well overflow-x-auto px-5 py-6 t-data text-ink-800">
                   {`score = 100 × Σ(assistantWeight × positionWeight × sentimentMultiplier)
               ────────────────────────────────────────────────────────
                              Σ(assistantWeight)
@@ -608,30 +918,30 @@ sentimentMultiplier = positive 1.00
                       neutral  0.85
                       negative 0.40`}
                 </pre>
-                <p className="border-t border-ink-250 px-5 py-4 t-data-sm text-ink-600">
-                  Worked example. Named second, positively, on a surface weighted 0.42:
-                  <br />
-                  <span className="tnum text-ink-800">
+                <p className="border-t border-ink-250 bg-ink-050 px-5 py-4 t-data-sm text-ink-600">
+                  Worked example. Named second, positively, on a surface weighted 0.42:{" "}
+                  <span className="tnum text-ink-900">
                     0.42 × (1 / 1.45) × 1.00 = 0.290 of a possible 0.420.
                   </span>
                 </p>
               </div>
 
-              <h3 className="mt-14 t-d3 text-ink-900">The denominator</h3>
-              <Prose className="mt-4">{COVERAGE_SENTENCE ?? LIVE_COVERAGE.label}</Prose>
-              <Prose size="sm" className="mt-4 max-w-[68ch]">
-                Both sums run only over the answers actually collected, so a one-surface scan
-                yields a one-surface score. That is correct arithmetic and a presentation hazard,
-                which is why every score in this product is rendered next to the list of surfaces
-                behind it.
+              <Crosshead as="h3" className="mt-14">
+                The denominator
+              </Crosshead>
+              <Prose className="mt-4">
+                {COVERAGE_SENTENCE ?? LIVE_COVERAGE.label} Being absent adds nothing to the
+                numerator and still counts in the denominator, which is what makes the score
+                fall when you lose a placement. Both sums run only over answers actually
+                collected, so a one-surface scan yields a one-surface score.
               </Prose>
 
-              <h3 className="mt-14 t-d3 text-ink-900">The disclosed prompt set</h3>
+              <Crosshead as="h3" className="mt-14">
+                The disclosed prompt set
+              </Crosshead>
               <Prose size="sm" className="mt-4 max-w-[68ch]">
-                These are the {MAX_PUBLIC_PROMPTS} templates the free grader runs, printed before
-                you run them and printed again in the source. Your category is slotted into fixed
-                shapes; nothing is researched about your brand, and three of the five are questions
-                your name never appears in.
+                The {MAX_PUBLIC_PROMPTS} templates the free grader runs, printed before you run
+                them. Three of the five are questions your name never appears in.
               </Prose>
               <ol className="mt-6 border-t border-ink-250">
                 {PUBLIC_PROMPT_TEMPLATES.map((template, i) => (
@@ -648,29 +958,22 @@ sentimentMultiplier = positive 1.00
                 ))}
               </ol>
 
-              <h3 className="mt-14 t-d3 text-ink-900">What Cited will not claim</h3>
-              <ol className="mt-6 border-t border-ink-250">
-                {REFUSALS.map((refusal) => (
-                  <li key={refusal.head} className="border-b border-ink-250 py-5">
-                    <p className="t-label text-ink-600">{refusal.head}</p>
-                    <Prose className="mt-2">{refusal.body}</Prose>
-                  </li>
-                ))}
-              </ol>
+              <Crosshead as="h3" className="mt-14">
+                What Cited will not claim
+              </Crosshead>
+              <LeadInList className="mt-6" items={REFUSALS} />
 
-              <Prose size="sm" className="mt-8 max-w-[68ch]">
-                Evidence used on this page: SparkToro, n=2,961 prompts, 600 volunteers, published
+              <Sidenote label="Provenance" className="mt-10">
+                Evidence on this page: SparkToro, n=2,961 prompts, 600 volunteers, published
                 methodology, for the consistency finding. TapClicks, n=446,000 visits, single
-                source, unreplicated, for the no-referrer share. Where we could not find a first
-                party source we say so rather than rounding the caveat off.
-              </Prose>
+                source, unreplicated, for the no-referrer share.
+              </Sidenote>
             </div>
           </Section>
         </Container>
 
-        <Rule />
-
         {/* 08 — Pricing as a spec sheet. */}
+        <div className="border-y border-ink-250 bg-ink-050">
         <Container>
           <Section
             id="pricing"
@@ -678,40 +981,77 @@ sentimentMultiplier = positive 1.00
             name="Pricing"
             meta="USD"
             className="lp-section"
-            bodyClassName="py-20 md:py-32"
+            bodyClassName="py-16 md:py-24"
           >
             <Display level={2} className="max-w-[26ch]">
               Prompt tracking is priced near cost. Attribution and drift are what you pay for.
             </Display>
-            <Prose className="mt-6">
-              Forty products track prompts and several suites give it away, so charging for it
-              would be charging for the commodity. The two rows at the top of this table are the
-              ones nobody else ships.
-            </Prose>
+            <Standfirst className="mt-5">
+              Forty products track prompts and several suites give it away. The top two rows are
+              the ones nobody else ships.
+            </Standfirst>
 
             <div className="mt-10">
               <PricingSpec
                 freePrompts={MAX_PUBLIC_PROMPTS}
                 freeRunsPerHour={PUBLIC_SCAN_RUNS_PER_HOUR}
-                queriedSurfaces={LIVE_COVERAGE.assistants.length}
+                queriedSurfaces={QUERIED}
               />
             </div>
 
-            <p className="mt-6 max-w-[76ch] t-data-sm text-ink-600">
-              Status, so the table is not read as a promise: live scans currently query{" "}
-              {LIVE_COVERAGE.label}. Attribution, the crawler hit stream and the public drift index
-              are built into the plan and are not shipped yet.{" "}
-              <a href="#measure" className="press text-ink-800 hover:text-sodium-300">
+            <Sidenote label="Status" className="mt-8">
+              Live scans currently query {LIVE_COVERAGE.label}. Attribution, the crawler hit
+              stream and the public drift index are built into the plan and are not shipped
+              yet.{" "}
+              <a href="#measure" className="press text-proof-200 hover:text-proof-100">
                 The specification table
               </a>{" "}
               marks every one of them.
-            </p>
+            </Sidenote>
           </Section>
         </Container>
+        </div>
 
-        <Rule />
+        {/* 09 — The one full-bleed accent band on the page.
+            The accent budget was previously spread as a thin amber film across
+            every viewport, which is the "timid, even palette with no dominant
+            colour" failure. It is now concentrated: one band, one claim, one
+            action, at the point where the argument has finished. */}
+        <section
+          aria-labelledby="close"
+          className="instrument bleed border-y border-accent-fill-active bg-accent-fill"
+        >
+          <Container className="flex flex-col gap-8 py-14 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="t-label text-sodium-700">Free · no account · nothing stored</p>
+              <h2 id="close" className="mt-4 t-d2 max-w-[24ch] text-ink-000">
+                Find out what an assistant says about you.
+              </h2>
+            </div>
+            <form action="/scan" method="get" className="flex flex-wrap items-center gap-2">
+              <label htmlFor="close-domain" className="sr-only">
+                Your domain
+              </label>
+              <input
+                id="close-domain"
+                name="domain"
+                type="text"
+                inputMode="url"
+                autoComplete="url"
+                placeholder="yourdomain.com"
+                className="press h-11 min-w-0 flex-1 rounded-1 border border-sodium-700/40 bg-sodium-100 px-3 t-ui text-ink-000 placeholder:text-sodium-700/70 focus-visible:border-ink-000"
+              />
+              <button
+                type="submit"
+                className="press h-11 shrink-0 cursor-pointer rounded-1 border border-ink-000 bg-ink-000 px-5 t-ui uppercase text-sodium-300 hover:bg-ink-050"
+              >
+                Run {MAX_PUBLIC_PROMPTS} prompts
+              </button>
+            </form>
+          </Container>
+        </section>
 
-        {/* 09 — Footer. */}
+        {/* 10 — Footer. */}
         <footer className="bg-ink-050">
           <Container className="grid grid-cols-1 gap-8 py-12 md:grid-cols-3">
             <div>
@@ -723,6 +1063,7 @@ sentimentMultiplier = positive 1.00
               <p className="mt-4 max-w-[36ch] t-data-sm text-ink-600">
                 A measuring instrument that publishes its own error bars.
               </p>
+              <ThemeToggle className="mt-5" />
             </div>
 
             <nav aria-label="Footer" className="grid grid-cols-2 gap-8">
@@ -773,14 +1114,14 @@ sentimentMultiplier = positive 1.00
                 Prompt sets disclosed · formula published · sources cited
               </p>
               <p className="mt-3 max-w-[44ch] t-data-sm text-ink-600 md:ml-auto">
-                Without an assistant key the product runs on a deterministic modelled dataset and
-                says so on every screen and in every API response. We would rather be checkable
-                than impressive.
+                Without an assistant key the product runs on a modelled dataset and says so on
+                every screen and in every API response. We would rather be checkable than
+                impressive.
               </p>
             </div>
           </Container>
         </footer>
       </main>
-    </>
+    </div>
   );
 }

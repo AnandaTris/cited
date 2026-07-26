@@ -4,7 +4,217 @@
 
 ---
 
-## Part 0 — Verdict up front
+## Part −3 — Polarity becomes the reader's, 2026-07-27
+
+**Part −2 decided which ground each route printed on. This hands that decision to the reader, and keeps the instrument dark on both.**
+
+Part −2's mechanism was already two-thirds of a theme system: a `.paper` scope that redefines the ink ramp to normal polarity, and an `.instrument` scope that redefines it back. What it lacked was a way for anyone but the URL to choose. `/`, `/scan` and the auth pages hardcoded `className="paper"` and each exported `viewport = { colorScheme: "light" }`; `/app` and `/dashboard` stayed dark. Polarity was a fact about the route.
+
+### How the choice is expressed
+
+`<html>` carries two attributes, both stamped before first paint:
+
+| Attribute | Values | Meaning |
+|---|---|---|
+| `data-theme` | `light` \| `dark` | The **resolved** polarity. What the ink ramp keys off. |
+| `data-theme-choice` | `system` \| `light` \| `dark` | What the reader **asked for**. `system` is not a third polarity. |
+
+The light ramp is declared once, under a selector list:
+
+```css
+:root[data-theme="light"],
+.paper { /* … */ }
+```
+
+`.paper` survives as a **local** scope, so a light region can still be placed inside a dark page by hand. Specificity does not decide the `.instrument` seam and never did: these are custom properties, so a declaration on the element always beats one inherited from an ancestor, whatever the ancestor's specificity.
+
+Per Next's *preventing flash before hydration* guide, the resolver is an inline `<script>` in `<head>` and `<html>` carries `suppressHydrationWarning`. Without the latter React treats the changed attributes as a hydration error, client-renders the tree, and *discards* the correction.
+
+### The depth layer had to be tokenised first
+
+`.raised`, `.raised-strong`, `.well`, `.dotfield`, `.gridfield` and both `.spot` lamps were each defined twice — once with dark literals, then again under a `.paper X` descendant selector with light ones. Nine tokens replace the second copy (`--color-ring-inset`, `--color-well-shade`, `--color-texture-dot`, `--color-texture-grid`, the four `--color-spot-*`, plus `--color-scrim`), so the geometry lives in one rule and only the colour moves.
+
+This is a maintenance change, not a rendering one — verified in the browser: a non-instrument `.raised` on stock still computes exactly `rgba(19,28,41,0.05)` ring plus `rgba(255,255,255,0.7)` lip. What it buys is that the seam now fixes *itself*: a nested `.instrument` redeclares the tokens on itself. The `.paper X` form could not do that, because `.paper .raised` (0,2,0) outranks `.raised` (0,1,0) regardless of what sits between them.
+
+Two rules survive as descendant selectors, because on the other ground the effect does not exist at all rather than changing colour: `.instrument`'s licensed drop shadow, and `--shadow-overlay`. The shadow is scoped `:not(.bleed)` — the closing CTA band wears `.instrument` only to pin the dark ramp so near-black type reads on amber, and a full-bleed band has no margin to cast a shadow into.
+
+### What dark mode costs on `/`
+
+Stated plainly, because it is the one real regression. Part −2's central device was the instrument as the dominant figure–ground object, and it was dominant **because it was dark on stock** — an APCA Lc ~95 event, 15.0% of first-viewport pixels as one contiguous object. In dark mode that inverts to `ink-050` on `ink-000`: two surface steps plus `.raised`. That is precisely the Part −1 composition, which measured 89.1% of pixels inside one luminance band.
+
+Dark mode is therefore the measurably weaker of the two grounds on the marketing page. It is coherent, legible and fully documented — but it is not the page Part −2 argued for, and light remains the default for anyone whose OS has not said otherwise.
+
+### Verified
+
+`tsc --noEmit` clean · **372 tests across 13 files** · `next build` succeeds, 23 routes · no horizontal overflow at 390px on any route · zero console errors on `/`, `/scan`, `/login`, `/dashboard` in both polarities (so no hydration mismatch) · focus ring resolves to the full `inset 1px #996821` + `3px` glow on stock · keyboard: arrows move and select, wrap, Home/End jump, `system` clears storage.
+
+`tests/theme.test.ts` holds the properties prose cannot: no `.paper X` rule without a root-attribute counterpart, `CANVAS` matching `--color-ink-000` in each scope, no route re-exporting `colorScheme`, the init script's resolution table including its throw path, no `box-shadow` on the toggle's selected cell, and the flip transitioning colour only.
+
+---
+
+## Part −2 — The ground, decided 2026-07-27
+
+**`/`, `/scan` and the auth pages print on stock. The product stays dark. The entire 14-step Ink ramp is now spent on one thing: the embedded instrument.**
+
+This was the single highest-rated recommendation of the original research and the one thing Part −1 did not do, on the grounds that it was a brand-identity call rather than a craft one. `ROADMAP.md` §4.5 held it open and gated further polish on `/` behind it. It is now decided and shipped.
+
+### Why the dark rebuild was not enough
+
+Part −1 fixed flatness and did not fix dominance. Measured on the shipped page at 1440×900, the first viewport still sat **89.1% inside a single 10-point luminance band**, and sections 04/05/07/08 were four dense dark tables in a row. The hero instrument — the object the whole page exists to show — was two surface steps from its own background and read as a slightly different rectangle.
+
+A `#141920` panel dropped onto stock is an **APCA Lc ~95 figure–ground event**. That is the dominant object the composition never had, and it is the *product* doing the attracting rather than an ornament.
+
+### The ground is cool, and that is the load-bearing constraint
+
+Warm cream (~`#F4F1EA`) under a high-contrast serif with a terracotta accent is itself one of the three looks AI-assisted design currently defaults to. Flipping to cream would have traded a named tell (§ Part −1: near-black with one bright accent, *and* broadsheet hairlines) for a different named tell.
+
+Paper is solved at **hue 258 — the Ink ramp's own hue**. That is not a new rule; it is §2.3's existing rule surviving the polarity change: *cold near-neutrals so the single warm accent is the only warm object on the page.*
+
+```css
+--color-ink-000: #f7f9fc;   /* the stock. L* 97.9, cool, not white */
+```
+
+Not pure white, so a nested bezel and a form field still have somewhere lighter to go.
+
+### What the solver had to redecide rather than mirror
+
+Mirroring the dark hexes would have been wrong four times over. Each of these is asserted in `tests/tokens.test.ts`.
+
+| # | Finding | Consequence |
+|---|---|---|
+| **1** | **Surface steps are ~2.9 L\*, not 4.5.** The 4.5 floor was solved for a *dark screen*, where black-level crush and ambient glare eat small steps. At the top of the range the same step is comfortably supra-threshold. | A 4.5 ladder would have put the zebra row at L\* 79 — a stripe heavy enough to read as a selection. |
+| **2** | **The ink ramp's index order encodes a dark-polarity assumption.** In normal polarity an Lc-30 axis mark lands at L\* 75 while a 2.07:1 divider lands at L\* 72. | Mirroring would invert the ladder, so marks read *fainter* than the rules they sit on. Every step is re-solved to keep the ladder monotonic. |
+| **3** | **`rule-section` stops coinciding with `ink-400`.** On dark those were the same value; on paper WCAG 1.4.11's 3:1 for a meaningful non-text boundary is materially darker than an axis mark needs. | Solved independently. |
+| **4** | **The accent ramps reverse.** `sodium-300` is Lc 30 on stock and cannot carry text or a rule; `proof-300` lands at Lc 37, *under the Lc 45 floor the tests already assert for the credibility layer*. | Each index keeps its role and the ramp runs the other way. What was the palest tint on dark is the darkest value here; `sodium-700` / `proof-700` become the pale opaque surface fills. |
+
+One more, which is the reason a role token exists at all:
+
+**5. The CTA fill does not move.** On dark, fill and mark are one token. On paper they separate — the mark darkens to `#996821` to carry a line, but the fill must not, because near-black on `#ffaf3d` is **10.06:1**. `--color-accent-fill` is declared once in `@theme` and overridden by neither scope, so the loudest object on the page is literally the same colour it was before the flip.
+
+### The lower ramp is spaced by WCAG, not APCA
+
+Solved purely on APCA floors, `ink-500` lands at L\* 53 — Lc 64 against a floor of 45, and **3.80:1, which fails AA**. Axis labels, run counts and timestamps are normal-size text. The dark ramp got AA for free at these roles; on paper it has to be paid for, and a product positioned on honesty does not ship sub-AA type to save four points of lightness. `ink-400` through `ink-900` are spaced on contrast instead.
+
+### How it is wired
+
+Redefining custom properties in a scope, not rewriting components. `ink-250` is 131 uses across `src/` and `ink-900` is 102 — a token-by-token migration would have touched 400+ class names and broken silently wherever it missed.
+
+```
+.paper        flips ink, rules and both accent ramps to normal polarity
+.instrument   restores the dark ramp, and must appear AFTER .paper in source
+html:has(.paper)   lands the stock on <html>, or overscroll paints dark
+```
+
+A component written against the dark ramp renders correctly on stock **without being touched**. `AnswerInstrument`, `DriftReferee`, `ChannelWipe`, `RecordTape` and `ScanConsole` opt back out.
+
+**The rule for what is an instrument: a readout the machine produced.** A live record, a chart of measurements, an answer an assistant actually returned. A table *we* authored describing what we measure is paper. That rule is also what broke up the four-dark-tables run — it fell out of the semantics rather than being arranged.
+
+### One prohibition relaxed, and why
+
+| §2.11 prohibition | Verdict |
+|---|---|
+| No drop shadow except `--elev-overlay` | **RELAXED, on `.instrument` only.** Elevation on paper cannot be expressed by stepping the surface: there is nowhere lighter than the stock to go. The dark ramp's entire depth device is unavailable here *by construction rather than by taste*. One token, cool-tinted rather than black, tight and short — a haze reads as a 2015 card. |
+
+> **Correction, 2026-07-27.** The row above used to end "`.raised`'s lit top edge inverts to a shaded one." **The stylesheet has never done that, and should not.** A panel on stock is `ink-050` (`#eef1f4`) — *darker* than the ground, because there is nowhere lighter than `#f7f9fc` to go. A shaded top edge on a surface already darker than its ground reads as a hole in the page, so the edge stays lit (`rgba(255,255,255,0.7)`) and the ring beneath it carries the ink. The claim was written against a `--color-lip` value in `.paper` that the hardcoded `.paper .raised` rule had been overriding since Part −2 shipped, i.e. against dead code. Both are now one tokenised rule; see Part −3.
+
+### Result, measured the same way
+
+First viewport, 1440×900, before and after the flip:
+
+| Metric | Dark | Paper + instrument |
+|---|---|---|
+| Pixels in the single largest luminance band | 89.1% | **76.1%** (and it is now the *ground*, not the subject) |
+| Pixels in the darkest band | 89.1% | **15.0%** — this is the instrument, as one contiguous object |
+| Pixels above L\* 44 | 3.3% | **80.2%** |
+| Luminance bands holding >1% share | 3 | **6** |
+| Chromatic pixels | 1.93% | **3.02%** |
+| Amber : cyan | 4.38 : 1 | **4.43 : 1** — brand dominance preserved through the flip |
+
+Verified: `tsc --noEmit` clean · **349 tests across 12 files** · `next build` succeeds, 23 routes · no horizontal overflow at 390px · keyboard focus ring resolves to `#996821` on stock · `/dashboard` and `/app` unchanged.
+
+---
+
+## Part −1 — The 2026-07-26 rebuild, and what the first pass got wrong
+
+**This document's Part 1 research still stands. Part 2's execution was measurably flat, and Parts 2.2–2.7 have been superseded.** What follows is the correction, kept in the same file because a design spec that disagrees with its own stylesheet is worse than no spec.
+
+### What went wrong
+
+The first build implemented Part 2 faithfully and produced a page with no focal points. Measured from the rendered output at 1440×900:
+
+| Metric | Shipped | Problem |
+|---|---|---|
+| Chromatic pixels on `/` | **0.16%** | §2.3 targeted "≤2% of lit pixels". Delivered one-twelfth of its own floor. |
+| Pixels in the darkest luminance band | **87.9%** | One flat field. No figure–ground anywhere. |
+| Words at ≤13px | **57.2%** | Over half the page was micro-type. |
+| Words at 20–34px | **0.2%** | The tier that makes a page skimmable carried nothing. |
+| Words in 11px UPPERCASE tracked mono | **458** | Label type doing body-copy work. 214 of them inside a moving marquee. |
+| Surface step size | **2.5 CIE L\*** | At or below the just-noticeable difference on dark. Five nominal surfaces rendered as one. |
+| Hairline vs canvas | **1.33:1 · APCA Lc 0** | Below the floor where a border reads as a boundary at all. |
+| Body ink | **10.2:1 · APCA Lc 65** | Passed every WCAG checker. Failed the APCA body floor of 75. |
+| Words / headings | **2,525 / 8** | One heading per 315 words. Layer-cake scanning needs one per 120–300. |
+
+**The diagnosis was dominance, not taste.** Every token in Part 2 was individually defensible. The composition had no loudest object, no perceptible surface ladder, and no mid-scale type tier, so a reader had no choice but to read linearly — which is precisely the complaint the page drew.
+
+Two further findings matter because they invert Part 2's own reasoning:
+
+1. **The austerity was not buying slop-immunity.** Two of the three looks AI design currently defaults to are *near-black with a single bright accent* and *broadsheet layout with hairline rules and zero border-radius*. Part 2 specified the intersection of both. `#FFAF3E`-on-near-black is now among the most-named 2026 tells, as is monospace body copy.
+
+2. **The hatch was actively harmful.** §2.3 made a diagonal hatch the universal mark for modelled / unqueried / degraded, reasoning that a hue would read as an alarm. The instinct was right; the execution was measurably wrong. Prestby & Greatrex, *Information Visualization* (2026), [doi:10.1177/14738716251398423](https://doi.org/10.1177/14738716251398423), N=285: signalling unreliable data with a stippled overlay produced **51% lower odds of higher trust, 60% lower odds of a correct reading, and 57% lower confidence**, with perceived risk mediating the drop. The same paper's contrast case is the important half — uncertainty shown as *legible, separable* information **raised** trust. On a product whose entire wedge is being believed about its own limits, the texture halved trust in the qualified number.
+
+### The four corrections
+
+**1. A perceptible ladder, solved in APCA.** Surfaces step ~5 CIE L\* instead of 2.5. Text steps are solved against APCA floors (body ≥75, secondary ≥60, captions and intervals ≥45, non-text marks ≥30) rather than WCAG ratios, because WCAG 2's ratio is symmetric and therefore a poor model for light-on-dark. Depth also gains `.raised` — a 1px inset lit top edge — which does more work than any step-size change and still satisfies "no drop shadows" literally.
+
+**2. Proof: the honesty layer gets its own colour.** A second hue at H≈232 (`#65bde8`), meaning **not measured**. Every caveat, interval, unqueried surface, modelled label, `UNVERIFIED` flag and roadmap item. Roughly a fifth of this product's content is caveat, and Part 2 rendered all of it in the same grey as everything else or hid it behind the hatch — burying the differentiator BUSINESS.md §1 identifies as the moat. Cyan sits outside the up/down vocabulary, so a Proof-marked column still says "we could not ask" and never "you lost", which was the original reason for the hatch. There is deliberately **no Proof-coloured hatch**: a texture in a new hue is still a texture.
+
+**3. The crosshead tier exists.** 22px serif at weight 600 (`.t-cross`) plus a 19px standfirst (`.t-stand`). Newsreader ships weights 200–800 and Part 2 used exactly one of them, which is where much of the blandness came from — hierarchy by weight was available and unspent. The `opsz` axis is **VERIFIED** live: 14.6% width delta between `opsz 6` and `opsz 72`.
+
+**4. Section surfaces alternate.** No two consecutive bands share a surface mode. This single change moved the darkest-luminance-band share from 87.9% to 37.4% and is most of what "lots of the same colours" was describing.
+
+### Result, measured the same way
+
+| Metric | Before | After |
+|---|---|---|
+| Chromatic pixels | 0.16% | **2.76%** |
+| Pixels in darkest band | 87.9% | **37.4%** |
+| Pixels above L=112 | 0.57% | **2.62%** |
+| Luminance bands >1% share | 4 | **7** |
+| Distinct colours | 3,898 | **6,782** |
+| Words at 20–34px | 0.2% | **15.2%** |
+| Words / headings | 2,525 / 8 | **2,499 / 14** |
+| Amber : cyan | — | **5.0 : 1** (brand still dominates) |
+
+### Two properties are now enforced by tests, not by prose
+
+`tests/tokens.test.ts` parses `globals.css` and asserts them, because both are the kind of thing an eyedropper edit breaks silently while every value still looks fine:
+
+- **Surface steps stay >4.5 L\* apart.**
+- **The up/down semantic pair stays isoluminant.** The shipped pair was 20.0 L\* apart (`sig-up` L\* 78.3 vs `sig-down` L\* 58.3), so a rise popped harder than a fall preattentively. On a product that publishes its formula, a palette biased toward good news is the contradiction a sceptical buyer would enjoy finding. Now within 1.0 L\*.
+- **Every text step clears its APCA floor**, plus WCAG AA as a side effect.
+
+### Prohibitions from §2.11: kept, relaxed, dropped
+
+| Prohibition | Verdict |
+|---|---|
+| No purple / blue-to-purple gradient, no mesh, no blob | **KEEP** |
+| Zero gradients of any kind | **RELAX.** A gradient may only be *light*: radial or linear-to-transparent, ≤8% alpha, achromatic or accent-hued, never a fill, never behind text, never on a control. Banning lighting outright is why the page had none. |
+| No Inter, no Poppins, no third typeface | **KEEP.** Two faces, but now using their weight axes. |
+| No `backdrop-filter`, no glassmorphism | **KEEP** |
+| No three-across icon row, no icons on `/` | **KEEP** |
+| No drop shadow except `--elev-overlay` | **KEEP**, and `.raised` makes it unnecessary. |
+| No `font-weight: 700` | **KEEP** ceiling, but 600 is now in active use for crossheads and lead-ins. |
+| `border-radius` ≤4px | **RELAX** to a licensed 8px (`--radius-3`) for the hero instrument and key-number plates — objects, not data. Data stays at 0. Three radii, each meaning something. |
+| No cards | **RELAX WITH RULES.** Enclosure is not a card; the tell is the rounded-shadowed-icon-topped card. Bounded regions are permitted and needed — enclosure beats whitespace for grouping. |
+| One accent under 2% of pixels | **RELAX.** Raise the budget and *concentrate* rather than sprinkle: one accent event per viewport, plus exactly one full-bleed accent band per page. A timid even palette with no dominant colour was the measured failure. |
+| No scroll-triggered reveal on text | **KEEP**, and enforce it — the drift annotation lane was violating it and rendering as a 240px empty box. |
+| No count-up numbers, no shimmer skeletons | **KEEP** |
+| Hatch for modelled / degraded | **DROPPED for data provenance** (see the study above). Retained *only* for genuine runtime failure, where no value is being read. |
+| No stock or generated photography | **KEEP** |
+
+---
+
+## Part 0 — Verdict up front (original, 2026-07-26 first pass)
 
 **Keep the skeleton. Replace three of the four ingredients.**
 

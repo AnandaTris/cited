@@ -53,8 +53,10 @@ export default async function CompetitorsPage() {
           </>
         }
         aside={
+          /* Proof, not the hatch — same rule as /app/prompts: a disclosed plan
+             ceiling is not a failure, and the hatch is now failures only. */
           atLimit ? (
-            <span className="hatch t-label rounded-0 border border-ink-300 px-2 py-1 text-ink-600">
+            <span className="t-label rounded-0 border border-proof-500 bg-proof-tint px-2 py-1 text-proof-300">
               Plan limit reached
             </span>
           ) : null

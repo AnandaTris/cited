@@ -26,10 +26,16 @@ const SIZES: Record<ButtonSize, string> = {
 };
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  // The one accent object. Ink-000 on Sodium, not white — white on amber is
-  // a 2.1:1 mistake; #08090B on #FFAF3E is ~10.9:1.
+  // The one accent object, and the one that does not change between grounds.
+  //
+  // It cannot ride the sodium ramp, because that ramp reverses on paper: a
+  // `bg-sodium-300` button would render bright amber on dark and dark brown on
+  // stock. `accent-fill` is declared once in @theme and overridden by neither
+  // scope, so the primary CTA is the same #ffaf3d on the marketing page and in
+  // the app. Near-black on it, not white — white on amber is a 2.1:1 mistake;
+  // #1c1205 on #ffaf3d is 10.06:1.
   primary:
-    "border-sodium-300 bg-sodium-300 text-ink-000 hover:border-sodium-200 hover:bg-sodium-200 active:border-sodium-400 active:bg-sodium-400",
+    "border-accent-fill bg-accent-fill text-accent-on-fill hover:border-accent-fill-hover hover:bg-accent-fill-hover active:border-accent-fill-active active:bg-accent-fill-active",
   // Hairline only. Earns Sodium on hover, which is how the page shows what is
   // interactive without spending accent on every control at rest.
   secondary:

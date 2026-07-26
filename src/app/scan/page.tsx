@@ -2,7 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 
-import { ButtonLink, Keyline, Table, TableScroll, TBody, TD, TH, THead, TR } from "@/components/ui";
+import {
+  ButtonLink,
+  Keyline,
+  Table,
+  TableScroll,
+  TBody,
+  TD,
+  TH,
+  THead,
+  ThemeToggle,
+  TR,
+} from "@/components/ui";
 import {
   MAX_PUBLIC_PROMPTS,
   PUBLIC_PROMPT_TEMPLATES,
@@ -44,14 +55,53 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function ScanPage() {
+/**
+ * Read a domain handed over from the landing page's hero field.
+ *
+ * Sanitising rather than validating: the field is a convenience, so a value that
+ * does not look like a hostname is dropped silently and the form opens empty
+ * rather than opening with an error the visitor did not cause. The real
+ * validation lives in the scan action, which is the only place it can be
+ * trusted.
+ *
+ * The allowlist is deliberately tight — letters, digits, dots and hyphens — so
+ * nothing from the query string can reach the input as markup or a scheme.
+ * Nothing is stored either way.
+ */
+function readDomain(value: string | string[] | undefined): string | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (!raw) return undefined;
+
+  const cleaned = raw
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/.*$/, "");
+
+  if (cleaned.length === 0 || cleaned.length > 253) return undefined;
+  if (!/^[a-z0-9.-]+$/.test(cleaned)) return undefined;
+  if (!cleaned.includes(".")) return undefined;
+
+  return cleaned;
+}
+
+export default async function ScanPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await connection();
 
+  const initialDomain = readDomain((await searchParams).domain);
   const measured = publicScanIsMeasured();
   const coverage = plannedPublicCoverage();
   const queried = new Set(coverage.assistants.map((assistant) => assistant.id));
 
   return (
+    /* The grader is the front door for a prospect, so it prints on the same
+       ground as the marketing page — which is now the reader's choice rather
+       than this route's. The console itself stays an instrument on either
+       ground: it is the one thing here the machine produced. */
     <main className="flex-1">
       <nav aria-label="Primary" className="border-b border-ink-250">
         <div className="mx-auto flex min-h-topbar w-full max-w-page flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-2 sm:px-8">
@@ -75,6 +125,7 @@ export default async function ScanPage() {
             <ButtonLink href="/signup" variant="secondary" size="sm">
               Start a trial
             </ButtonLink>
+            <ThemeToggle />
           </div>
         </div>
       </nav>
@@ -117,6 +168,7 @@ export default async function ScanPage() {
           templates={PUBLIC_PROMPT_TEMPLATES}
           maxPrompts={MAX_PUBLIC_PROMPTS}
           runsPerHour={PUBLIC_SCAN_RUNS_PER_HOUR}
+          initialDomain={initialDomain}
         />
       </section>
 
@@ -215,7 +267,16 @@ export default async function ScanPage() {
                             {measured ? "Queried" : "Modelled, not queried"}
                           </span>
                         ) : (
-                          <span className="hatch t-label inline-block rounded-0 border border-ink-300 px-1.5 py-0.5 text-ink-600">
+                          /* "Not queried" is the disclosed limit this whole
+                             table exists to publish, so it is set in Proof and
+                             meant to be read. It used to be grey text behind a
+                             grey hatch, which made the differentiator the
+                             faintest thing in the row — and worse than faint:
+                             the texture costs trust in the very number it
+                             qualifies (study cited in
+                             src/components/CoverageNote.tsx). The hatch now
+                             marks runtime failures only. */
+                          <span className="t-label inline-block rounded-0 border border-proof-500 bg-proof-tint px-1.5 py-0.5 text-proof-300">
                             Not queried
                           </span>
                         )}

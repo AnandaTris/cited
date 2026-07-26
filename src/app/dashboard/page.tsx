@@ -16,6 +16,7 @@ import {
   Table,
   TableScroll,
   TapeCell,
+  ThemeToggle,
   cx,
 } from "@/components/ui";
 import {
@@ -51,16 +52,17 @@ import { getWorkspace } from "@/lib/workspace";
  * Three rules this page exists to hold:
  *
  *   1. Modelled data is never typeset as a measurement. The band under the
- *      chrome is the loudest object above the fold, every KPI cell carries
- *      "MODELLED", and neither is a colour — the system's mark for "we could
- *      not measure this" is the diagonal hatch, so a simulation wears the same
- *      hatch a rate-limited engine does.
+ *      chrome is the loudest object above the fold and every KPI cell carries
+ *      "MODELLED". Both are set in Proof, the system's hue for a limit we chose
+ *      and disclosed, which replaced the diagonal hatch this page used to use.
  *   2. The denominator travels with the number. `scopedMetricLabel` scopes each
  *      tile to the surfaces actually behind it, and the coverage strip below
  *      the band names what is missing and why, per surface.
- *   3. Absence is a first-class state. A prompt that was asked and came back
- *      without the brand renders as an empty hairline cell; a surface that was
- *      never asked renders as a hatched column. They must never share a glyph.
+ *   3. Absence is a first-class state, and there are two kinds of it. A prompt
+ *      that was asked and came back without the brand renders as an empty ink
+ *      cell; a surface that was never queried renders as an empty Proof cell.
+ *      Same emptiness, different hue, because "not mentioned" and "we did not
+ *      look" are different claims and must never share a glyph.
  *
  * Nothing here computes a number. Every figure comes from src/lib/scoring.ts
  * and every provenance claim from src/lib/coverage.ts.
@@ -177,6 +179,8 @@ export default function DashboardPage() {
             {window.length}d window
           </span>
         </p>
+
+        <ThemeToggle />
       </header>
 
       {mode.kind === "modelled" ? <ModelledBanner reason={mode.reason} /> : null}
@@ -365,7 +369,7 @@ export default function DashboardPage() {
                       <TH
                         key={a.id}
                         numeric
-                        className={cx("align-bottom", !asked && "hatch")}
+                        className="align-bottom"
                         title={asked ? undefined : unmeasuredReason(a)}
                       >
                         <span className="flex flex-col items-end gap-1">
@@ -374,11 +378,18 @@ export default function DashboardPage() {
                             orientation="horizontal"
                             className="w-4"
                           />
-                          <span>{SHORT_LABEL[a.id]}</span>
-                          <span className="tnum t-micro font-normal text-ink-500">
+                          <span className={asked ? undefined : "text-proof-300"}>
+                            {SHORT_LABEL[a.id]}
+                          </span>
+                          <span
+                            className={cx(
+                              "tnum t-micro font-normal",
+                              asked ? "text-ink-500" : "text-proof-300",
+                            )}
+                          >
                             {asked
                               ? `·${Math.round(a.weight * 100)}%`
-                              : "not measured"}
+                              : "not queried"}
                           </span>
                         </span>
                       </TH>
@@ -425,35 +436,41 @@ export default function DashboardPage() {
                       </TD>
 
                       {ASSISTANTS.map((a) => {
-                        // An empty cell means asked and absent. A surface that
-                        // was never queried must not borrow that reading, so it
-                        // gets the hatch the system uses for "could not
-                        // measure" — and both get a spoken label.
+                        // Three readings that must never share a glyph:
+                        //   a rank        -> the number
+                        //   asked, absent -> an empty ink cell. Emptiness is the
+                        //                    most legible mark on a dense grid,
+                        //                    and "not mentioned" is this
+                        //                    product's most important reading.
+                        //   never asked   -> an empty PROOF cell. Same emptiness,
+                        //                    different hue, because the claim is
+                        //                    different: we did not look.
+                        // The unqueried column used to be hatched, which read as
+                        // "disabled" and, per the study cited in CoverageNote,
+                        // measurably reduced trust in the rest of the row.
                         const asked = measuredHere.has(a.id);
                         const cell = r.byAssistant[a.id];
                         const present = asked && cell && cell.rank !== null;
                         const label = asked
                           ? `${a.label}: ${rankLabel(cell?.rank ?? null)}`
-                          : `${a.label}: not measured`;
+                          : `${a.label}: not queried`;
 
                         return (
-                          <TD
-                            key={a.id}
-                            numeric
-                            title={label}
-                            className={cx("px-2", !asked && "hatch")}
-                          >
+                          <TD key={a.id} numeric title={label} className="px-2">
                             <span className="sr-only">{label}</span>
                             {present ? (
                               <span aria-hidden className="tnum text-ink-800">
                                 {cell?.rank}
                               </span>
-                            ) : asked ? (
+                            ) : (
                               <span
                                 aria-hidden
-                                className="ml-auto block h-3.5 w-2 border border-ink-250"
+                                className={cx(
+                                  "ml-auto block h-3.5 w-2 border",
+                                  asked ? "border-ink-300" : "border-proof-500",
+                                )}
                               />
-                            ) : null}
+                            )}
                           </TD>
                         );
                       })}
@@ -605,20 +622,24 @@ export default function DashboardPage() {
 /**
  * The provenance band.
  *
- * Unmissable on purpose, and deliberately not an error state: warnings in this
- * system are a 6px diagonal hatch plus a label, never a hue. A red or amber bar
+ * Unmissable on purpose, and deliberately not an error state. A red or amber bar
  * here would say "something went wrong", when what is true is "this is a
- * simulation, exactly as designed". The hatch is the same mark a rate-limited
- * engine column wears, which is the correct family: both are surfaces nobody
- * measured.
+ * simulation, exactly as designed".
+ *
+ * It used to say that with a diagonal hatch on the reasoning that no hue could
+ * carry the distinction. Proof can: cyan is outside the up/down vocabulary, so
+ * it cannot be read as a loss, and it is legible in a way a grey texture on grey
+ * text is not. That matters more than it sounds — see CoverageNote for the
+ * measured effect a texture has on trust in the qualified number.
  */
 function ModelledBanner({ reason }: { reason: string }) {
   return (
     <aside
       aria-label="Data provenance"
-      className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-ink-250 bg-ink-050 px-4 py-3"
+      className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-proof-500 bg-proof-tint px-4 py-3"
     >
-      <p className="hatch flex h-8 shrink-0 items-center border border-ink-300 px-3 t-label text-ink-900">
+      <p className="flex h-8 shrink-0 items-center gap-2 rounded-1 border border-proof-500 bg-ink-000/40 px-3 t-label text-proof-200">
+        <span aria-hidden className="block h-1.5 w-1.5 shrink-0 bg-proof-300" />
         Modelled data — not a measurement
       </p>
       <p className="t-prose-sm max-w-[84ch] text-ink-700">{reason}</p>
@@ -664,7 +685,8 @@ function CoverageStrip({
             above it honest, so it is never the faintest thing in the row. */}
         <span className="tnum t-data text-ink-800">{coverage.label}</span>
         {coverage.complete ? null : (
-          <span className="hatch border border-ink-300 px-2 py-0.5 t-label text-ink-900">
+          <span className="inline-flex items-center gap-1.5 rounded-1 border border-proof-500 bg-proof-tint px-2 py-0.5 t-label text-proof-300">
+            <span aria-hidden className="block h-1.5 w-1.5 shrink-0 bg-proof-300" />
             Partial coverage
           </span>
         )}
@@ -680,7 +702,7 @@ function CoverageStrip({
             <li
               key={a.id}
               title={unmeasuredReason(a)}
-              className="hatch flex items-center gap-1.5 border border-ink-300 px-2 py-0.5 t-label text-ink-600"
+              className="flex items-center gap-1.5 rounded-1 border border-proof-500/60 px-2 py-0.5 t-label text-proof-300"
             >
               <Keyline assistant={a.id} />
               {a.label}

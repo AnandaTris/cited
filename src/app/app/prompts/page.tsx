@@ -66,8 +66,11 @@ export default async function PromptsPage() {
           </>
         }
         aside={
+          /* Proof, not the hatch: a plan ceiling is a limit we sold and
+             disclosed, and the hatch now means only "something went wrong at
+             runtime" (src/components/CoverageNote.tsx has the evidence). */
           atLimit ? (
-            <span className="hatch t-label rounded-0 border border-ink-300 px-2 py-1 text-ink-600">
+            <span className="t-label rounded-0 border border-proof-500 bg-proof-tint px-2 py-1 text-proof-300">
               Plan limit reached
             </span>
           ) : null

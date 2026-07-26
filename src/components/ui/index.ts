@@ -38,6 +38,8 @@ export {
 
 export { default as SubmitButton } from "./SubmitButton";
 
+export { default as ThemeToggle, type ThemeToggleProps } from "./ThemeToggle";
+
 export { Panel, type PanelProps } from "./Panel";
 
 export { Stat, StatBand, type StatProps } from "./Stat";
@@ -50,6 +52,7 @@ export {
   Delta,
   DirectionMark,
   Keyline,
+  Limit,
   SentimentTick,
   Tape,
   TapeCell,
@@ -87,5 +90,15 @@ export {
   Rule,
   Section,
 } from "./Section";
+
+export {
+  Crosshead,
+  KeyNumber,
+  LeadInList,
+  PullQuote,
+  Sidenote,
+  Standfirst,
+  SummaryChain,
+} from "./Editorial";
 
 export { EmptyState, ErrorNote, SkeletonRows } from "./States";

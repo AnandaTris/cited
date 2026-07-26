@@ -211,12 +211,15 @@ export function SentimentTick({
 }
 
 /**
- * Degraded, rate-limited or stale.
+ * Degraded, rate-limited or stale — something that WENT WRONG at runtime.
  *
- * Warnings and errors do not get a colour in this system — a 6px diagonal
- * hatch plus a label carries it. Accent is too scarce to spend on chrome
- * states, and a red engine column would read as "your visibility collapsed"
- * when what actually happened is that we could not ask.
+ * Still a hatch rather than a hue, and still not red: a red engine column would
+ * read as "your visibility collapsed" when what happened is that we could not
+ * ask. This is the accidental kind of gap.
+ *
+ * For the kind we chose and disclosed — an unqueried surface, a modelled run, a
+ * roadmap item — use `Limit` below. Separating the two is what lets the honesty
+ * layer be loud without every screen looking broken.
  */
 export function Degraded({
   label,
@@ -241,6 +244,44 @@ export function Degraded({
 }
 
 /**
+ * A limit this product chose, disclosed, and is not hiding.
+ *
+ * "Not queried." "Modelled." "Not shipped." "UNVERIFIED." "95% interval."
+ * Everything the category's incumbents structurally cannot print, and which
+ * this product's entire wedge depends on printing.
+ *
+ * It is set in Proof and it is meant to be seen. The previous system rendered
+ * all of this as grey text behind a grey hatch, which was the wrong trade: it
+ * protected against "looks like an error" by making the differentiator the
+ * least visible thing on the page. Cyan is outside the up/down vocabulary, so
+ * it carries "we could not ask" without ever carrying "you lost".
+ */
+export function Limit({
+  label,
+  detail,
+  className,
+}: {
+  label: React.ReactNode;
+  detail?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cx(
+        "flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-0 border border-proof-500 bg-proof-tint px-3 py-2",
+        className,
+      )}
+    >
+      <span className="flex items-center gap-2 t-label text-proof-300">
+        <span aria-hidden className="block h-1.5 w-1.5 shrink-0 bg-proof-300" />
+        {label}
+      </span>
+      {detail ? <span className="t-data-sm text-ink-600">{detail}</span> : null}
+    </div>
+  );
+}
+
+/**
  * The empty cell. Not mentioned, and saying so by saying nothing.
  */
 export function AbsentCell({ className }: { className?: string }) {
@@ -248,7 +289,7 @@ export function AbsentCell({ className }: { className?: string }) {
     <span
       role="img"
       aria-label="not mentioned"
-      className={cx("block h-4 w-2 rounded-0 border border-ink-250", className)}
+      className={cx("block h-4 w-2 rounded-0 border border-ink-300", className)}
     />
   );
 }

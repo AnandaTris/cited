@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { selectWorkspaceAction, signOutAction } from "@/app/actions/workspace";
+import { ThemeToggle } from "@/components/ui";
 import { requireUser } from "@/lib/auth/current-user";
 import { getUsage } from "@/lib/billing/limits";
 import { fmtDateLong } from "@/lib/format";
@@ -81,8 +82,15 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
                   {usage.resources.prompts.used}/{usage.resources.prompts.limit}
                   <span className="t-micro ml-1 text-ink-500">prompts</span>
                 </span>
+                {/* A plan ceiling is a limit we sold and disclosed, not a
+                    fault we hit, so it wears Proof rather than the hatch the
+                    system keeps for runtime failures. See
+                    src/components/CoverageNote.tsx for the evidence: a texture
+                    overlay measurably lowers trust in the number it qualifies.
+                    Quieter border here (60%) because this chip lives in the top
+                    bar and must not outrank the nav. */}
                 {usage.resources.prompts.atLimit ? (
-                  <span className="hatch t-micro rounded-0 border border-ink-300 px-1 text-ink-600">
+                  <span className="t-micro rounded-0 border border-proof-500/60 px-1 text-proof-300">
                     Limit
                   </span>
                 ) : null}
@@ -112,6 +120,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
                 Sign out
               </button>
             </form>
+
+            <ThemeToggle />
           </div>
         </div>
 

@@ -299,7 +299,16 @@ export default async function BillingPage({
                 </p>
               ) : sellable.length === 0 ? (
                 // Stripe is wired up, this plan's price id is not. Say which.
-                <p className="hatch t-data-sm mt-5 rounded-0 border border-ink-300 px-3 py-2 text-ink-600">
+                //
+                // Proof, not the hatch. Nothing failed here — no request was
+                // made and none was refused; this plan simply is not on sale on
+                // this deployment yet, which is a limit we chose and are
+                // disclosing. That is the Proof category. The hatch is now
+                // reserved for things that went wrong at runtime, and a texture
+                // over a disclosed limit measurably lowers trust in the very
+                // sentence doing the disclosing (study cited in
+                // src/components/CoverageNote.tsx).
+                <p className="t-data-sm mt-5 rounded-0 border border-proof-500/60 px-3 py-2 text-proof-300">
                   No Stripe price is configured for {option.name} on this deployment, so
                   it cannot be bought here yet.
                 </p>
@@ -379,8 +388,12 @@ function UsageBar({ label, note, line }: { label: string; note: string; line: Us
       <div className="flex items-baseline justify-between gap-3">
         <span className="t-data text-ink-900">{label}</span>
         <span className="flex items-baseline gap-2">
+          {/* The ceiling you bought, reached. A disclosed limit, not a fault,
+              so Proof rather than the hatch — matching the "Limit" chip in the
+              app top bar. Quiet border because it sits beside the number it
+              annotates and must not outweigh it. */}
           {line.atLimit ? (
-            <span className="hatch t-micro rounded-0 border border-ink-300 px-1 text-ink-600">
+            <span className="t-micro rounded-0 border border-proof-500/60 px-1 text-proof-300">
               At limit
             </span>
           ) : null}

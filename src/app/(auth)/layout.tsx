@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import type { CSSProperties, ReactNode } from "react";
 
+import { ThemeToggle } from "@/components/ui";
 import { liveScanAvailable } from "@/lib/scan/provider";
 import { ASSISTANTS } from "@/lib/types";
 
@@ -36,7 +37,10 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
 
   return (
     <main className="grid flex-1 lg:grid-cols-[1fr_minmax(27rem,34rem)]">
-      <aside className="hidden border-r border-ink-250 bg-ink-050 lg:flex lg:flex-col lg:justify-between">
+      {/* The claim column is the instrument: those three counters are
+          measurements, and the split then says the thing the product says —
+          the machine's readout on one side, your action on the other. */}
+      <aside className="instrument hidden border-r border-ink-250 bg-ink-050 lg:flex lg:flex-col lg:justify-between">
         <div className="px-10 pt-8">
           <Wordmark />
         </div>
@@ -74,7 +78,15 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
         </div>
       </aside>
 
-      <section className="flex items-center justify-center px-5 py-14 sm:px-10">
+      {/* There is no site nav on these two pages — there is one thing to do
+          here — so the polarity control sits at the top of the form column,
+          out of the form's own tab order path but reachable before it. */}
+      <section className="flex flex-col items-center justify-center gap-8 px-5 py-14 sm:px-10">
+        {/* Aligned to the form's own right edge rather than the column's, or it
+            reads as belonging to the page instead of to this panel. */}
+        <div className="flex w-full max-w-[26rem] justify-end">
+          <ThemeToggle />
+        </div>
         <div className="w-full max-w-[26rem]">{children}</div>
       </section>
     </main>

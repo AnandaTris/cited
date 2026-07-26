@@ -2,17 +2,60 @@
 
 /*
  * Cited — the instrument.
- * Implements DESIGN.md Part 2. Two faces: Newsreader (the serif speaks) and
- * Geist Mono (the mono measures). One warm accent, cool semantics, so a brand
- * mark can never be mistaken for a positive value.
+ *
+ * WHAT CHANGED, AND WHY (2026-07-26 rebuild)
+ * ------------------------------------------
+ * The previous system was internally consistent and measurably flat. Captured
+ * from the rendered page:
+ *
+ *   0.16%  of pixels on / were chromatic       (its own spec targeted <=2%)
+ *   87.9%  of pixels sat in one luminance band (L 0-15 of 255)
+ *   57.2%  of words were set at <=13px
+ *   0.2%   of words were set at 20-34px        (the tier that makes a page skimmable)
+ *   458    words were set in 11px UPPERCASE tracked mono
+ *   2.5 L* between every surface step          (i.e. inside the JND band)
+ *   1.33:1 hairline against the canvas         (below the "reads as a boundary" floor)
+ *
+ * The diagnosis was not taste, it was *dominance*. Every token was defensible;
+ * the composition had no focal point, so a reader had to read linearly to find
+ * anything. Five structural fixes, in order of effect:
+ *
+ *   1. THE SURFACE LADDER IS PERCEPTIBLE NOW. Steps moved from 2.5 CIE L* to
+ *      ~5 L*, chroma raised from ~0.010 to ~0.020 so the cool tint is
+ *      actually visible, and an `ink-well` step added *below* the canvas so a
+ *      surface can recede for the first time. Depth also gets a 1px inset top
+ *      highlight (.raised), which is worth more than any step-size change: a
+ *      lit top edge separates a panel from its ground instantly.
+ *
+ *   2. BOUNDARIES OUTRANK DIVIDERS. One hairline value used for every line on
+ *      the page meant no line could say "a new thing starts here". The rule
+ *      ramp is now three grades with three jobs and a usage budget.
+ *
+ *   3. THE HONESTY LAYER HAS ITS OWN COLOUR. See "Proof" below. This is the
+ *      signature move of the rebuild.
+ *
+ *   4. THE CROSSHEAD TIER EXISTS. 22px serif at weight 600 (.t-cross), plus a
+ *      standfirst tier at 19px (.t-stand). Newsreader ships 200-800 and the
+ *      old system used exactly one weight of it, which is where a lot of the
+ *      blandness came from. Hierarchy by weight was available and unspent.
+ *
+ *   5. 11px UPPERCASE IS A LABEL AGAIN. It is capped at things that are
+ *      genuinely labels. Sentence-case 13px mono carries what it used to.
+ *
+ * Two perceptual properties are enforced by tests/tokens.test.ts rather than by
+ * this comment: the surface step size, and the isoluminance of the up/down
+ * semantic pair. Both are the kind of thing an eyedropper edit breaks silently.
  *
  * Token contract for consuming pages:
- *   colour    --color-ink-000…max, --color-sodium-*, --color-sig-*, --color-series-*
- *   type      text-d1…d4, text-prose, text-metric-*, text-data, text-ui, text-label, text-micro
- *             (or the .t-* one-shot classes below, which also set the opsz axis)
+ *   colour    --color-ink-well|000…max, --color-sodium-*, --color-proof-*,
+ *             --color-sig-*, --color-series-*
+ *   type      text-d1…d4, text-cross, text-stand, text-prose, text-metric-*,
+ *             text-data, text-ui, text-label, text-micro
+ *             (or the .t-* one-shot classes, which also set the opsz axis)
  *   space     Tailwind's numeric scale IS DESIGN.md §2.4 (p-1=4px … p-40=160px)
  *             plus named w-spine / w-rail / h-topbar / h-row-tight|base|loose
- *   radius    rounded-0 | rounded-1 | rounded-2
+ *   radius    rounded-0 | rounded-1 | rounded-2 | rounded-3
+ *   depth     .raised .well .spot .grain .dotfield
  *   motion    --dur-*, ease-out | ease-out-soft | ease-in-out | ease-drawer
  */
 
@@ -22,127 +65,322 @@
  * (stroke, fill) that Tailwind's usage scanner cannot see. */
 @theme static {
   /* ---------------------------------------------------------------------
-   * Neutral ramp — "Ink". Cold, 14 steps, so the one warm accent is the
-   * only warm object on the page. Contrast is measured against --ink-000.
+   * Neutral ramp — "Ink". Cool, hue 258, generated in OKLCH and then solved
+   * so each surface step lands ~5 CIE L* from its neighbour.
+   *
+   * Two things are deliberate and new:
+   *   - Surfaces step by ~5 L*, not 2.5. The old ladder operated at or
+   *     below the just-noticeable difference on a dark screen, which is why
+   *     five nominal surfaces rendered as one apparent surface and every
+   *     panel read as flat however many steps the ramp nominally had.
+   *   - Chroma sits near 0.020 through the surfaces instead of 0.010. The
+   *     ramp was always nominally cool (H~258); at C=0.010 you cannot see
+   *     it. Now the page reads as blue-black rather than grey-black, which
+   *     is what makes one warm accent land.
+   *
+   * Contrast is measured against --color-ink-000. Every step from 500 up
+   * clears WCAG AA for body text, which the old ramp's 500 did not.
+   * tests/tokens.test.ts asserts the step size and the contrast floors.
    * ------------------------------------------------------------------- */
-  --color-ink-000: #08090b; /* Void. Page background. */
-  --color-ink-050: #0d0f12; /* Base panel surface */
-  --color-ink-100: #121519; /* Raised surface, table header, sticky bar */
-  --color-ink-150: #171a1f; /* Input fill, hover surface */
-  --color-ink-200: #1c2026; /* Active surface, zebra row, selected */
-  --color-ink-250: #23272e; /* Hairline — default border. THE workhorse. */
-  --color-ink-300: #2e333c; /* Hairline strong — hover/active, gridline */
-  --color-ink-400: #3d434d; /* Non-text marks: axis rules, sparkline base */
-  --color-ink-500: #5a616c; /* 3.2:1 — axis labels, CI, disabled. NON-BODY ONLY */
-  --color-ink-600: #838b96; /* Muted text, captions. 5.8:1 */
-  --color-ink-700: #b4bbc4; /* Body text. 10.2:1 */
-  --color-ink-800: #d7dce2; /* High-emphasis data, table values */
-  --color-ink-900: #eceff2; /* Headings, primary ink. ~17:1 */
+  --color-ink-well: #040609; /* Recessed. Wells, chart plots, code.  L*  1.6 */
+  --color-ink-000: #0a0d13; /* Void. Page background.               L*  3.6 */
+  --color-ink-050: #141920; /* Base panel surface                   L*  8.6 */
+  --color-ink-100: #1d232d; /* Raised surface, table header         L* 13.5 */
+  --color-ink-150: #272e38; /* Input fill, hover surface            L* 18.7 */
+  --color-ink-200: #313944; /* Active surface, zebra row, selected  L* 23.7 */
+  --color-ink-250: #3e4753; /* Default divider.            2.07:1 · L* 29.8 */
+  --color-ink-300: #4a535f; /* Divider strong, gridline.   2.49:1 · L* 34.9 */
+  /* The text steps are solved against APCA, not WCAG 2 — see the note below. */
+  --color-ink-400: #737c88; /* Marks, axis rules.      Lc 32 · 4.60:1 */
+  --color-ink-500: #949ca8; /* Axis labels, faint.     Lc 48 · 7.02:1 */
+  --color-ink-600: #b0b7c2; /* Muted text, captions.   Lc 63 · 9.63:1 */
+  --color-ink-700: #cad1d9; /* Body text.              Lc 78 · 12.62:1 */
+  --color-ink-800: #dee3e9; /* Standfirst, high-emph.  Lc 89 · 15.07:1 */
+  --color-ink-900: #f0f3f6; /* Headings, primary ink.  Lc 99 · 17.46:1 */
   --color-ink-max: #ffffff; /* Reserved. Hover-on-interactive only. */
 
-  /* Hairlines for use over unknown or coloured backgrounds. */
-  --color-hairline: rgba(255, 255, 255, 0.07);
-  --color-hairline-strong: rgba(255, 255, 255, 0.14);
+  /* ---------------------------------------------------------------------
+   * WHY THE TEXT STEPS ARE SOLVED IN APCA AND NOT IN WCAG 2 RATIOS
+   *
+   * The previous body ink was #b4bbc4 on #08090b, documented in the old
+   * spec as "Body text. 10.2:1" — which is true, and which hid a real
+   * failure. In APCA that pairing is Lc 65 against a body-text floor of
+   * Lc 75.
+   *
+   * WCAG 2's contrast ratio is a poor model for light-on-dark: it is
+   * symmetric, so it scores dark-on-light and light-on-dark identically,
+   * when perceptually they are not remotely equivalent. 10:1 dark text on
+   * a light page is comfortable; the same ratio inverted is thin. That is
+   * why the old page could pass every automated contrast check and still
+   * read as washed out grey-on-grey.
+   *
+   * So every step from 400 up is now solved for its APCA floor with a
+   * little headroom: body >= 75, secondary >= 60, captions and confidence
+   * intervals >= 45, non-text marks and structural rules >= 30. Every one
+   * still clears WCAG AA comfortably as a side effect, so nothing
+   * regresses for a checker that only knows the old metric.
+   * ------------------------------------------------------------------- */
 
   /* ---------------------------------------------------------------------
-   * Accent — "Sodium", sodium-vapour amber (~589nm). Exactly one accent,
-   * target <=2% of lit pixels. Amber sits outside the up/down semantic
-   * vocabulary, so it can carry brand, interactivity and drift annotation
-   * without ever being read as "good".
+   * The rule ramp — three grades, three jobs.
+   *
+   * The old system had exactly one hairline value and used it for every
+   * boundary on the page: section breaks, panel edges, table row dividers,
+   * footer columns. When every line is the same weight, no line can mean
+   * "a new thing starts here" — which is a large part of why the page read
+   * as one continuous texture.
+   *
+   * Budget: --rule-section appears at most ~8 times on a page. If it is
+   * everywhere, it is nothing again.
+   * ------------------------------------------------------------------- */
+  --color-rule-section: #737c88; /* Section boundary. Lc 32 · 4.60:1 */
+  --color-rule: #3e4753; /* Panel edge, row divider.      2.07:1 */
+  --color-rule-faint: #313944; /* In-row sub-divider.     1.67:1 */
+
+  /* Hairlines for use over unknown or coloured backgrounds. */
+  --color-hairline: rgba(255, 255, 255, 0.08);
+  --color-hairline-strong: rgba(255, 255, 255, 0.16);
+  /* The lit top edge. See .raised — the cheapest depth cue on dark, and the
+   * device Linear ships verbatim as `inset 0 0 0 1px #ffffff08, inset 0 1px
+   * #ffffff0a`. */
+  --color-lip: rgba(255, 255, 255, 0.05);
+  --color-lip-strong: rgba(255, 255, 255, 0.09);
+
+  /* ---------------------------------------------------------------------
+   * The depth layer's own colours.
+   *
+   * These used to be literals inside .raised / .well / .dotfield / .spot, with
+   * a second literal copy under a `.paper X` descendant selector. That worked
+   * while polarity was decided per route and broke as soon as it was not:
+   * `.paper .raised` outranks `.raised` on specificity, so it also repainted
+   * every DARK `.instrument` panel nested inside a light page — a 70%-white
+   * lip on a #141920 surface, on both the hero instrument and the record tape.
+   *
+   * Tokenised, the geometry stays in one rule and only the colour moves. A
+   * nested .instrument redeclares these on itself, and a custom property set on
+   * the element always beats one inherited from an ancestor regardless of
+   * selector specificity — so the seam fixes itself instead of needing a
+   * restoration rule per helper. tests/tokens.test.ts already asserts that
+   * every --color-* .paper defines, .instrument restores.
+   * ------------------------------------------------------------------- */
+  --color-ring-inset: rgba(255, 255, 255, 0.03); /* .raised 1px ring */
+  --color-ring-inset-strong: rgba(255, 255, 255, 0.05);
+  --color-well-shade: rgba(0, 0, 0, 0.5); /* .well inset shadow */
+  --color-texture-dot: rgba(255, 255, 255, 0.035); /* .dotfield */
+  --color-texture-grid: rgba(255, 255, 255, 0.022); /* .gridfield */
+  --color-spot-near: rgba(255, 175, 61, 0.07); /* .spot, warm lamp */
+  --color-spot-far: rgba(255, 175, 61, 0.02);
+  --color-spot-proof-near: rgba(101, 189, 232, 0.07); /* .spot-proof, cool */
+  --color-spot-proof-far: rgba(101, 189, 232, 0.02);
+  /* The ⌘K palette's ::backdrop. Was a literal rgba(8,9,11,.72) in
+   * LandingStyles.tsx — a scrim pinned to a page that could only be one
+   * polarity, and pinned to a canvas value two revisions out of date. */
+  --color-scrim: rgba(10, 13, 19, 0.72);
+
+  /* ---------------------------------------------------------------------
+   * Accent — "Sodium", sodium-vapour amber (~589nm).
+   *
+   * Sodium means MEASURED. It marks your brand, a value we actually
+   * recorded, and the primary action. Amber sits outside the up/down
+   * semantic vocabulary, so it can carry brand and interactivity without
+   * ever being read as "good".
    *
    * Allowed on: the primary CTA (one per viewport), focus rings, the active
-   * state of exactly one element at a time, drift annotations and their
-   * leader lines, the "your brand" chart series, the wordmark dot. Nowhere
-   * else.
+   * state of one element at a time, the "your brand" chart series, a cited
+   * mark, the wordmark dot. Not on chrome, not on decoration.
    * ------------------------------------------------------------------- */
-  --color-sodium-100: #ffe0ae; /* Accent text on accent-tinted surface */
-  --color-sodium-200: #ffc875; /* Hover state of accent text/icon */
-  --color-sodium-300: #ffaf3e; /* THE ACCENT. 10.9:1 on void. */
-  --color-sodium-400: #e08d22; /* Pressed / active */
-  --color-sodium-500: #8a5410; /* Accent hairline, annotation stem */
-  --color-sodium-tint: rgba(255, 175, 62, 0.1); /* 1px-bordered tint. Never a solid block. */
-  --color-sodium-glow: rgba(255, 175, 62, 0.22); /* Focus ring only */
+  --color-sodium-100: #ffe2c1; /* Accent text on accent-tinted surface */
+  --color-sodium-200: #ffcd8d; /* Hover state of accent text/icon */
+  --color-sodium-300: #ffaf3d; /* THE ACCENT. 10.6:1 on void. */
+  --color-sodium-400: #de9217; /* Pressed / active */
+  --color-sodium-500: #9e6711; /* Accent hairline, annotation stem */
+  --color-sodium-600: #623f0b; /* Deep hairline on a tinted surface */
+  --color-sodium-700: #362207; /* Accent-tinted surface fill, opaque */
+  --color-sodium-tint: rgba(255, 175, 61, 0.1);
+  --color-sodium-tint-strong: rgba(255, 175, 61, 0.16);
+  --color-sodium-glow: rgba(255, 175, 61, 0.24); /* Focus ring only */
+
+  /* THE ONE ACCENT THAT DOES NOT MOVE BETWEEN GROUNDS.
+   *
+   * On dark, fill and mark are the same token: #ffaf3d is both the CTA surface
+   * and the drift annotation stem. On paper they have to separate — the mark
+   * darkens to #996821 to carry a 1px line and small type, but the fill must
+   * not, because near-black on #ffaf3d is 10.06:1 and that bright amber CTA is
+   * the single accent event a viewport is allowed. Declared once, never
+   * overridden by .paper or .instrument, so the loudest object on the page is
+   * literally the same colour it was before the flip. */
+  --color-accent-fill: #ffaf3d;
+  --color-accent-fill-hover: #ffcd8d;
+  --color-accent-fill-active: #de9217;
+  --color-accent-on-fill: #1c1205;
 
   /* ---------------------------------------------------------------------
-   * Semantic — cool, so it can never be mistaken for brand.
-   * Applied to type and 1px marks only. No filled chips, no alert boxes.
-   * A delta renders as a coloured direction mark beside an --ink-800
-   * number: the number itself is never coloured.
+   * Second hue — "Proof". THE SIGNATURE OF THIS SYSTEM.
+   *
+   * The blue pencil of a copy editor. Proof means NOT MEASURED — every
+   * caveat, limit, confidence interval, unqueried surface, modelled label,
+   * UNVERIFIED flag, roadmap item and disclosed assumption.
+   *
+   * Why this exists. Roughly a fifth of this product's content is caveat,
+   * and the old system rendered all of it in the same grey as everything
+   * else, or hid it behind a diagonal hatch. That was backwards twice over.
+   * Visually it wasted the one content category that is genuinely different.
+   * Commercially it buried the differentiator: BUSINESS.md §1 says
+   * publishing "your score moved for reasons unrelated to our product" is
+   * impossible for the funded incumbents and free credibility for us. If
+   * that is the moat, it should be the most legible layer on the page, not
+   * the faintest.
+   *
+   * So the error bars get a colour. "A measuring instrument that publishes
+   * its own error bars" stops being a tagline and becomes the palette.
+   *
+   * Hue 232 is chosen to be unmistakable against every other hue in the
+   * system — amber is 71, sig-up 170, sig-down 18 — while sharing the
+   * neutral ramp's cool family, so it reads native rather than pasted on.
+   * It is emphatically NOT a warning: cyan is nowhere in the up/down
+   * vocabulary, so a cyan column says "we could not ask", never "you lost".
+   * That distinction is the whole reason the old system used a hatch.
+   * The hatch survives, layered under Proof, for degraded runtime states.
    * ------------------------------------------------------------------- */
-  --color-sig-up: #3fd9ae; /* Positive delta, visibility gained */
-  --color-sig-down: #f0566b; /* Negative delta, visibility lost */
-  --color-sig-flat: #7c8490; /* No change, neutral sentiment */
+  --color-proof-100: #c8ebfe; /* Proof text on a proof-tinted surface */
+  --color-proof-200: #9cd7f7; /* Hover */
+  --color-proof-300: #65bde8; /* THE PROOF MARK. 9.3:1 on void. */
+  --color-proof-400: #379ecc; /* Pressed / secondary */
+  --color-proof-500: #147298; /* Proof hairline */
+  --color-proof-600: #054963; /* Deep hairline on a tinted surface */
+  --color-proof-700: #042736; /* Proof-tinted surface fill, opaque */
+  --color-proof-tint: rgba(101, 189, 232, 0.1);
+  --color-proof-tint-strong: rgba(101, 189, 232, 0.16);
+
+  /* ---------------------------------------------------------------------
+   * Semantic — direction of change only. Cool up, warm-red down, so
+   * neither can be confused with Sodium (brand) or Proof (caveat).
+   *
+   * Applied to type and 1px marks. A delta renders as a coloured direction
+   * mark beside an ink number: the number itself is never coloured, because
+   * a coloured number invites you to read the colour instead of the value.
+   *
+   * THESE ARE ISOLUMINANT, AND THAT IS A CORRECTNESS REQUIREMENT.
+   *
+   * The previous pair was sig-up #3fd9ae at L* 78.3 and sig-down #f0566b at
+   * L* 58.3 — a 20-point lightness asymmetry. Luminance dominates hue in
+   * preattentive vision, so a rise popped harder than a fall before the
+   * reader was conscious of either. On a product that publishes its own
+   * formula, shipping a palette biased toward good news is the precise
+   * contradiction a sceptical buyer would enjoy finding.
+   *
+   * The pair is now within 1.0 L* (71.0 / 70.0) and sig-flat sits 6.8 L*
+   * from their mean. tests/tokens.test.ts asserts the separation stays
+   * under 2 L*, so this cannot regress by eyedropper.
+   * ------------------------------------------------------------------- */
+  --color-sig-up: #35c39a; /* Visibility gained.  L* 71.0 · 8.7:1 */
+  --color-sig-down: #ff8794; /* Visibility lost.    L* 70.0 · 8.5:1 */
+  --color-sig-flat: #949ba5; /* No change.          L* 63.7 · 7.0:1 */
   --color-sig-absent: transparent; /* NOT MENTIONED — an empty hairline cell. */
-  --color-sig-up-tint: rgba(63, 217, 174, 0.09);
-  --color-sig-down-tint: rgba(240, 86, 107, 0.09);
+  --color-sig-up-tint: rgba(53, 195, 154, 0.1);
+  --color-sig-down-tint: rgba(255, 135, 148, 0.1);
 
   /* ---------------------------------------------------------------------
-   * Assistant series colours, tuned to roughly matched lightness.
-   * 2px series strokes and 8x2px legend keylines only — never fills.
-   * Copilot is deliberately desaturated to a warm grey-gold: it is the
+   * Assistant series colours, tuned to roughly matched lightness and
+   * lifted for the new canvas. 2px series strokes and 8x2px legend
+   * keylines only — never fills.
+   *
+   * Copilot stays deliberately desaturated to a warm grey-gold: it is the
    * 4%-weight engine and must never compete with the accent.
    * ------------------------------------------------------------------- */
-  --color-series-chatgpt: #2fbf97;
-  --color-series-ai-overviews: #5a9bf6;
-  --color-series-gemini: #9b87f5;
-  --color-series-perplexity: #38bfd4;
-  --color-series-claude: #dc7b5e;
-  --color-series-copilot: #b79a5e;
+  --color-series-chatgpt: #3fcaa2;
+  --color-series-ai-overviews: #6ba6f8;
+  --color-series-gemini: #a894f7;
+  --color-series-perplexity: #47c9dd;
+  --color-series-claude: #e28a6d;
+  --color-series-copilot: #bfa76d;
 
   /* ---------------------------------------------------------------------
-   * DEPRECATED ALIASES — the pre-DESIGN.md token names. Kept so no page
-   * references a token that no longer exists. Do not use in new code;
-   * every one of these maps onto the ramp above.
+   * DEPRECATED ALIASES — the pre-rebuild token names. Kept so no page
+   * references a token that no longer exists. Do not use in new code.
    * ------------------------------------------------------------------- */
-  --color-bg: #08090b; /* -> ink-000 */
-  --color-surface: #0d0f12; /* -> ink-050 */
-  --color-surface-2: #121519; /* -> ink-100 */
-  --color-border: #23272e; /* -> ink-250 */
-  --color-border-strong: #2e333c; /* -> ink-300 */
-  --color-ink: #eceff2; /* -> ink-900 */
-  --color-muted: #838b96; /* -> ink-600 */
-  --color-faint: #5a616c; /* -> ink-500 */
-  --color-signal: #ffaf3e; /* -> sodium-300 */
-  --color-signal-dim: #e08d22; /* -> sodium-400 */
-  --color-positive: #3fd9ae; /* -> sig-up */
-  --color-critical: #f0566b; /* -> sig-down */
-  /* The spec deletes `warn` outright: degraded states get a hatch plus a
-   * label, not a hue. Mapped onto sig-down so the surviving callers still
-   * read as "attention" and never as brand. Replace at the call site. */
-  --color-warn: #f0566b;
+  --color-bg: #0a0d13; /* -> ink-000 */
+  --color-surface: #141920; /* -> ink-050 */
+  --color-surface-2: #1d232d; /* -> ink-100 */
+  --color-border: #3e4753; /* -> ink-250 */
+  --color-border-strong: #4a535f; /* -> ink-300 */
+  --color-ink: #f0f3f6; /* -> ink-900 */
+  --color-muted: #b0b7c2; /* -> ink-600 */
+  --color-faint: #949ca8; /* -> ink-500 */
+  --color-signal: #ffaf3d; /* -> sodium-300 */
+  --color-signal-dim: #de9217; /* -> sodium-400 */
+  --color-positive: #35c39a; /* -> sig-up */
+  --color-critical: #ff8794; /* -> sig-down */
+  /* `warn` used to be deleted outright and mapped onto sig-down. It now maps
+   * onto Proof, which is what it always meant here: not "this is bad" but
+   * "this was not measured". Replace at the call site. */
+  --color-warn: #65bde8;
 
   /* ---------------------------------------------------------------------
-   * Typography. Two faces. The third face is always the tell.
+   * Typography. Two faces. The third face is still the tell — but the two
+   * we have are variable, and the old system spent three of the fourteen
+   * weight positions it was already downloading. Newsreader ships 200-800
+   * with a live optical-size axis (verified: 14.6% width delta between
+   * opsz 6 and opsz 72). Geist Mono ships 100-900.
    * ------------------------------------------------------------------- */
   --font-display: var(--font-newsreader), ui-serif, Georgia, "Times New Roman", serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
-  /* No sans. Deleted deliberately — see DESIGN.md Part 0. */
+  /* No sans. Deleted deliberately. */
   --font-sans: initial;
   --default-font-family: var(--font-mono);
   --default-mono-font-family: var(--font-mono);
 
-  /* Display / prose — Newsreader. Pair with .t-* or an .opsz-* class so the
-   * optical-size axis matches the rendered size; that is the whole point of
-   * choosing a face that has one. */
-  --text-d1: clamp(2.5rem, 6.4vw, 4.25rem); /* 40 -> 68px */
-  --text-d1--line-height: 0.98;
+  /* Display / prose — Newsreader.
+   *
+   * d1 and d2 drop to weight 300. A large headline at 300 has more air and
+   * more authority than the same headline at 400, and — the load-bearing
+   * reason — it leaves 600 free for the crosshead tier below it. Hierarchy
+   * then comes from weight contrast rather than from size alone, which is
+   * what the old scale had no way to express. */
+  /* 60px, not 72. At 72 in a 27rem column the hero headline ran to six lines
+   * and pushed the domain field below the fold, which cost more than the extra
+   * 12px bought — the field is the highest-value object in the viewport. */
+  --text-d1: clamp(2.5rem, 5vw, 3.75rem); /* 40 -> 60px */
+  --text-d1--line-height: 1.04;
   --text-d1--letter-spacing: -0.022em;
-  --text-d1--font-weight: 400;
+  --text-d1--font-weight: 300;
 
-  --text-d2: clamp(1.875rem, 3.6vw, 2.75rem); /* 30 -> 44px */
-  --text-d2--line-height: 1.06;
-  --text-d2--letter-spacing: -0.018em;
-  --text-d2--font-weight: 400;
+  --text-d2: clamp(1.875rem, 3.4vw, 2.625rem); /* 30 -> 42px */
+  --text-d2--line-height: 1.08;
+  --text-d2--letter-spacing: -0.019em;
+  --text-d2--font-weight: 300;
 
   --text-d3: 1.75rem; /* 28px */
-  --text-d3--line-height: 1.16;
-  --text-d3--letter-spacing: -0.012em;
+  --text-d3--line-height: 1.18;
+  --text-d3--letter-spacing: -0.013em;
   --text-d3--font-weight: 400;
 
   --text-d4: 1.25rem; /* 20px */
   --text-d4--line-height: 1.34;
-  --text-d4--letter-spacing: -0.005em;
+  --text-d4--letter-spacing: -0.006em;
   --text-d4--font-weight: 400;
+
+  /* THE CROSSHEAD — the tier the old scale was missing.
+   *
+   * A journalistic crosshead: the subheading dropped into long copy so a
+   * skimming reader can find their way. 22px serif at 600 against 17px
+   * serif at 400 is a weight *and* size step, which is what makes it visible
+   * at the edge of vision. Read on their own, the crossheads down a section
+   * must state the argument without the prose. */
+  --text-cross: 1.375rem; /* 22px */
+  --text-cross--line-height: 1.26;
+  --text-cross--letter-spacing: -0.011em;
+  --text-cross--font-weight: 600;
+
+  /* THE STANDFIRST — the deck under a headline.
+   *
+   * 19px at ink-800, one step brighter and larger than body. The old page
+   * followed every headline with 17px body identical to every other
+   * paragraph, so a section opened with no ramp at all. */
+  --text-stand: 1.1875rem; /* 19px */
+  --text-stand--line-height: 1.52;
+  --text-stand--letter-spacing: -0.003em;
+  --text-stand--font-weight: 400;
 
   --text-prose: 1.0625rem; /* 17px — running argument, max measure 68ch */
   --text-prose--line-height: 1.62;
@@ -159,7 +397,12 @@
   --text-annot--letter-spacing: 0em;
   --text-annot--font-weight: 400;
 
-  /* Data / UI — Geist Mono. Tabular unless noted. */
+  /* Data / UI — Geist Mono. All tabular unless noted. */
+  --text-metric-2xl: clamp(3.5rem, 7vw, 5rem); /* 56 -> 80px — the key number */
+  --text-metric-2xl--line-height: 0.92;
+  --text-metric-2xl--letter-spacing: -0.036em;
+  --text-metric-2xl--font-weight: 500;
+
   --text-metric-xl: 3.5rem; /* 56px — the one hero figure */
   --text-metric-xl--line-height: 0.96;
   --text-metric-xl--letter-spacing: -0.03em;
@@ -195,7 +438,10 @@
   --text-ui--letter-spacing: 0.005em;
   --text-ui--font-weight: 500;
 
-  --text-label: 0.6875rem; /* 11px UPPER — column heads, eyebrows */
+  /* 11px UPPERCASE. A LABEL. It used to carry 458 words of this page; it
+   * now carries column heads, eyebrows and panel labels, and nothing that
+   * runs longer than about four words. */
+  --text-label: 0.6875rem; /* 11px UPPER */
   --text-label--line-height: 1.2;
   --text-label--letter-spacing: 0.09em;
   --text-label--font-weight: 500;
@@ -212,34 +458,40 @@
 
   /* ---------------------------------------------------------------------
    * Spacing. Tailwind's --spacing base is 4px, which makes the numeric
-   * scale (p-1 … p-40) identical to DESIGN.md §2.4. Only the named
-   * structural sizes need tokens of their own.
+   * scale (p-1 … p-40) identical to DESIGN.md §2.4.
    * ------------------------------------------------------------------- */
   --spacing-spine: 96px; /* the signature column */
   --spacing-rail: 216px; /* dashboard left rail */
   --spacing-rail-min: 52px; /* collapsed */
-  --spacing-topbar: 44px;
+  --spacing-topbar: 48px;
   --spacing-gutter: 24px;
   --spacing-row-tight: 28px; /* the matrix */
   --spacing-row-base: 32px;
   --spacing-row-loose: 36px; /* the answer tape */
 
-  /* Containers. Narrower than instinct — Stripe's content column is ~1080. */
+  /* Containers. */
   --container-page: 1240px; /* marketing outer container */
   --container-content: 1000px; /* marketing content, offset right of the spine */
   --container-prose: 640px; /* running serif argument, ~68ch at 17px */
 
   /* ---------------------------------------------------------------------
-   * Border, radius, elevation. Borders are only ever 1px — a 2px border
-   * does not exist in this system. Emphasis comes from ink-300, from
-   * sodium-500, or from an inset ring. Never from thickness.
+   * Border, radius, elevation.
+   *
+   * Borders are still only ever 1px; emphasis comes from ink-300, from an
+   * accent hairline, or from the lit lip — never from thickness.
+   *
+   * radius-3 (8px) is new and narrowly licensed: the hero instrument and
+   * the key-number plates, which are objects rather than data. Data stays
+   * at radius-0, and the "uniform 16px on everything" tell is still the
+   * thing being avoided. Three radii in use, each meaning something.
    * ------------------------------------------------------------------- */
   --radius-0: 0px; /* data tables, the answer tape, full-bleed rules */
   --radius-1: 2px; /* inputs, buttons, chips, tabs */
-  --radius-2: 4px; /* panels, popovers — the one radius that shows */
+  --radius-2: 4px; /* panels, popovers */
+  --radius-3: 8px; /* the hero instrument, key-number plates */
   --radius-panel: 4px; /* DEPRECATED alias of --radius-2 */
 
-  /* The only shadow in the system, for overlays detached from the document. */
+  /* Overlays detached from the document. Still the only drop shadow. */
   --shadow-overlay:
     0 24px 64px -20px rgba(0, 0, 0, 0.8), 0 2px 8px rgba(0, 0, 0, 0.4);
 
@@ -253,17 +505,12 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* on-screen movement */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* iOS-like drawer */
   --ease-in: initial; /* forbidden */
-  /* Durations live in :root as --dur-*, applied with the .dur-* classes
-   * below. Tailwind has no named-duration namespace, so a --duration-*
-   * token here would emit a variable but no `duration-slow` utility, and a
-   * token you cannot spell as a class is worse than no token. */
 }
 
 :root {
   color-scheme: dark;
 
-  /* Raw aliases for use outside Tailwind (inline styles, SVG attributes).
-   * DESIGN.md §2.4 names the spacing scale; the numbers match Tailwind's. */
+  /* Raw aliases for use outside Tailwind (inline styles, SVG attributes). */
   --s-05: 2px;
   --s-1: 4px;
   --s-2: 8px;
@@ -286,15 +533,14 @@
   --dur-slow: 320ms;
   --dur-reveal: 460ms;
   --dur-draw: 900ms;
-  --dur-tape: 28s;
+  --dur-tape: 40s;
 
   --border: 1px solid var(--color-ink-250);
   --border-strong: 1px solid var(--color-ink-300);
   --border-accent: 1px solid var(--color-sodium-500);
+  --border-proof: 1px solid var(--color-proof-500);
 
-  /* Referenced by src/lib/format.ts -> sentimentColor(). Repointed onto the
-   * cool semantic set; `absent` is transparent because "not mentioned"
-   * renders as an empty hairline cell, never as a grey dot or a red X. */
+  /* Referenced by src/lib/format.ts -> sentimentColor(). */
   --sentiment-positive: var(--color-sig-up);
   --sentiment-neutral: var(--color-sig-flat);
   --sentiment-negative: var(--color-sig-down);
@@ -309,6 +555,11 @@ html {
   font-variant-ligatures: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }
 
 body {
@@ -327,7 +578,7 @@ body {
 }
 
 ::selection {
-  background: var(--color-sodium-tint);
+  background: var(--color-sodium-tint-strong);
   color: var(--color-ink-900);
 }
 
@@ -350,20 +601,25 @@ body {
 /* ---------------------------------------------------------------------------
  * Type — one-shot classes
  *
- * The Tailwind text-* utilities above carry size, line-height, tracking and
- * weight. These add the two things a theme key cannot: the family, and the
- * optical-size axis set to match the rendered size.
+ * The Tailwind text-* utilities carry size, line-height, tracking and weight.
+ * These add the two things a theme key cannot: the family, and the optical-size
+ * axis set to match the rendered size. The opsz axis is live on Newsreader —
+ * measured at a 14.6% width delta between opsz 6 and opsz 72 — so setting it
+ * per tier is doing real work rather than decorating the stylesheet.
  * ------------------------------------------------------------------------- */
 .t-d1,
 .t-d2,
 .t-d3,
 .t-d4,
+.t-cross,
+.t-stand,
 .t-prose,
 .t-prose-sm,
 .t-annot {
   font-family: var(--font-display);
 }
 
+.t-metric-2xl,
 .t-metric-xl,
 .t-metric-lg,
 .t-metric-md,
@@ -380,24 +636,24 @@ body {
 
 .t-d1 {
   font-size: var(--text-d1);
-  line-height: 0.98;
+  line-height: 1.04;
   letter-spacing: -0.022em;
-  font-weight: 400;
+  font-weight: 300;
   font-variation-settings: "opsz" 72;
 }
 
 .t-d2 {
   font-size: var(--text-d2);
-  line-height: 1.06;
-  letter-spacing: -0.018em;
-  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.019em;
+  font-weight: 300;
   font-variation-settings: "opsz" 48;
 }
 
 .t-d3 {
   font-size: var(--text-d3);
-  line-height: 1.16;
-  letter-spacing: -0.012em;
+  line-height: 1.18;
+  letter-spacing: -0.013em;
   font-weight: 400;
   font-variation-settings: "opsz" 32;
 }
@@ -405,9 +661,29 @@ body {
 .t-d4 {
   font-size: var(--text-d4);
   line-height: 1.34;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.006em;
   font-weight: 400;
   font-variation-settings: "opsz" 24;
+}
+
+/* The crosshead. Weight 600 against body's 400 is the step that makes this
+ * findable at the edge of vision; opsz 24 keeps it from looking like a blown-up
+ * body size. */
+.t-cross {
+  font-size: var(--text-cross);
+  line-height: 1.26;
+  letter-spacing: -0.011em;
+  font-weight: 600;
+  font-variation-settings: "opsz" 24;
+}
+
+.t-stand {
+  font-size: var(--text-stand);
+  line-height: 1.52;
+  letter-spacing: -0.003em;
+  font-weight: 400;
+  font-variation-settings: "opsz" 18;
+  font-variant-numeric: oldstyle-nums proportional-nums;
 }
 
 .t-prose {
@@ -435,6 +711,13 @@ body {
   font-style: italic;
   font-variation-settings: "opsz" 16;
   font-variant-numeric: oldstyle-nums proportional-nums;
+}
+
+.t-metric-2xl {
+  font-size: var(--text-metric-2xl);
+  line-height: 0.92;
+  letter-spacing: -0.036em;
+  font-weight: 500;
 }
 
 .t-metric-xl {
@@ -513,6 +796,7 @@ body {
 .opsz-48 { font-variation-settings: "opsz" 48; }
 .opsz-32 { font-variation-settings: "opsz" 32; }
 .opsz-24 { font-variation-settings: "opsz" 24; }
+.opsz-18 { font-variation-settings: "opsz" 18; }
 .opsz-16 { font-variation-settings: "opsz" 16; }
 .opsz-14 { font-variation-settings: "opsz" 14; }
 
@@ -530,6 +814,108 @@ body {
 .prose em,
 .prose i {
   font-style: italic;
+}
+
+/* A bold lead-in. The first few words of a list item at higher ink, so the
+ * lead-ins alone can be scanned as a list. Cheapest scannability device there
+ * is: one span, no layout change. */
+.lead-in {
+  font-weight: 600;
+  color: var(--color-ink-900);
+  font-variation-settings: "opsz" 16;
+}
+
+/* ---------------------------------------------------------------------------
+ * Depth
+ *
+ * The old system expressed depth purely by stepping the surface, with the steps
+ * inside the just-noticeable band — so there was no depth. These four classes
+ * are the replacement, in order of how much they buy:
+ *
+ *   .raised   a 1px lit top edge. Reads as a panel catching light from above,
+ *             and separates a surface from its ground instantly. This is the
+ *             single highest-value line in the file.
+ *   .well     an inset surface below the canvas, for chart plots and code. The
+ *             ramp now has a step below ink-000 specifically so this can exist.
+ *   .spot     one directional radial light. Used to make the hero the brightest
+ *             region of the page, which is the dominance fix.
+ *   .dotfield a fine dot grid. The instrument texture, at 3.5% alpha.
+ *
+ * On gradients. The old spec banned them outright, which is why the page had no
+ * lighting at all. The replacement rule: a gradient may only ever be LIGHT —
+ * radial or linear-to-transparent, <=8% alpha, achromatic or accent-hued, and
+ * never a fill, never behind text, never on a control. A blue-to-purple CTA is
+ * still the loudest tell in the deck; a 6% radial that tells you where the lamp
+ * is, is how every physical instrument is photographed.
+ * ------------------------------------------------------------------------- */
+/* The full device: a 1px ring at 5% plus a brighter 1px line on the top edge
+ * only. The second half is what does the work — it reads as an edge catching
+ * light from above, which is how every physical panel is lit and photographed.
+ * Satisfies "no drop shadows" literally while producing real elevation. */
+.raised {
+  box-shadow:
+    inset 0 0 0 1px var(--color-ring-inset),
+    inset 0 1px 0 0 var(--color-lip);
+}
+
+.raised-strong {
+  box-shadow:
+    inset 0 0 0 1px var(--color-ring-inset-strong),
+    inset 0 1px 0 0 var(--color-lip-strong);
+}
+
+.well {
+  background: var(--color-ink-well);
+  box-shadow: inset 0 1px 2px 0 var(--color-well-shade);
+}
+
+/* Directional light. `position: relative` is the caller's job. */
+.spot {
+  position: relative;
+  isolation: isolate;
+}
+
+.spot::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 90% at 22% 0%,
+    var(--color-spot-near),
+    var(--color-spot-far) 38%,
+    transparent 68%
+  );
+}
+
+/* The same lamp, cool, for panels that carry the honesty layer. */
+.spot-proof::before {
+  background: radial-gradient(
+    120% 90% at 22% 0%,
+    var(--color-spot-proof-near),
+    var(--color-spot-proof-far) 38%,
+    transparent 68%
+  );
+}
+
+/* Instrument texture. 16px pitch, one 1px dot per cell, 3.5% white. Reads as
+ * engineering paper under the data rather than as a pattern on top of it. */
+.dotfield {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    var(--color-texture-dot) 1px,
+    transparent 0
+  );
+  background-size: 16px 16px;
+}
+
+/* Hairline graph paper, for a plot area. 32px pitch. */
+.gridfield {
+  background-image:
+    linear-gradient(to right, var(--color-texture-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-texture-grid) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
 /* ---------------------------------------------------------------------------
@@ -552,6 +938,24 @@ body {
   border-top: 1px solid var(--color-ink-300);
   margin: 0;
   width: 100%;
+}
+
+/* A section boundary that fades at both ends, so the rule reads as a beat
+ * rather than as a box edge. Light, not decoration: the same reasoning as
+ * .spot. */
+.hairline-fade {
+  border: 0;
+  height: 1px;
+  margin: 0;
+  width: 100%;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--color-ink-250) 12%,
+    var(--color-ink-300) 50%,
+    var(--color-ink-250) 88%,
+    transparent
+  );
 }
 
 /* Break out of a max-width container, edge to edge. */
@@ -595,15 +999,12 @@ body {
  *
  * A persistent 96px left column with a 1px vertical rule that never breaks.
  * Every piece of content is off-centre by construction, which makes the
- * centred-column-of-cards look structurally impossible. Carries the section
- * index and short-name; sticky within its section.
+ * centred-column-of-cards look structurally impossible.
  *
- *   <div class="spine">
- *     <div class="spine-index"> 01 / ANSWER TAPE </div>
- *     <div class="spine-body"> … </div>
- *   </div>
- *
- * At <=768px it collapses to a horizontal bar above the section.
+ * What is new: the rule now carries a *travelled* segment in Sodium, driven by
+ * the section's own scroll position, so the spine reports where you are in the
+ * page instead of only labelling where you are. It was previously a decoration
+ * that looked like navigation; now it is navigation.
  * ------------------------------------------------------------------------- */
 .spine {
   display: grid;
@@ -630,10 +1031,9 @@ body {
     column-gap: var(--spacing-gutter);
   }
 
-  /* The rule that never breaks. It is its own grid item pinned to the right
-   * edge of the spine column rather than a border on the sticky label, so it
-   * spans the full height of the section instead of stopping where the label
-   * text stops. */
+  /* The rule that never breaks. Its own grid item pinned to the right edge of
+   * the spine column rather than a border on the sticky label, so it spans the
+   * full height of the section instead of stopping where the label text does. */
   .spine::before {
     content: "";
     grid-column: 1;
@@ -655,7 +1055,7 @@ body {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--s-4);
+    gap: var(--s-3);
     min-height: 0;
     padding-block: 0;
     padding-right: var(--s-3);
@@ -704,9 +1104,22 @@ body {
   z-index: 2;
 }
 
-/* Zebra: even rows lift by one surface step, per Linear's tiny-step ladder. */
+/* Zebra: even rows lift by one surface step. */
 .table-zebra tbody tr:nth-child(even) {
   background: var(--color-ink-050);
+}
+
+/* Rows respond to the pointer. A table where hovering does nothing reads as an
+ * image of a table. Colour only — no transform, because a row that moves under
+ * the cursor makes a dense grid unusable. */
+@media (hover: hover) and (pointer: fine) {
+  .table-hover tbody tr {
+    transition: background-color var(--dur-instant) var(--ease-out);
+  }
+
+  .table-hover tbody tr:hover {
+    background: var(--color-ink-150);
+  }
 }
 
 /* A left tick, not a border — a border would shift the row by a pixel. */
@@ -715,8 +1128,23 @@ body {
   box-shadow: inset 2px 0 0 var(--color-sodium-300);
 }
 
-/* Degraded, rate-limited or stale. Colour is too scarce to spend on chrome
- * states, so a degraded surface gets a 6px-pitch diagonal hatch and a label. */
+/* Degraded, rate-limited, or failed at *runtime*. A hatch rather than a hue,
+ * because a coloured engine column would read as "your visibility collapsed"
+ * when what happened is that we could not ask.
+ *
+ * SCOPE, AND IT IS NARROW NOW. This is only for a thing that went wrong: a
+ * failed request, a rate-limited engine, a server error. It is NOT for a limit
+ * this product chose and disclosed — modelled data, an unqueried surface, an
+ * unshipped measurement, a plan ceiling. Those all carry Proof.
+ *
+ * The split matters because of a measured effect, not a preference. Prestby &
+ * Greatrex, Information Visualization (2026), doi:10.1177/14738716251398423,
+ * N=285: signalling unreliable data with a stippled overlay produced 51% lower
+ * odds of higher trust, 60% lower odds of a CORRECT READING, and 57% lower
+ * confidence. This product's wedge is being believed about its own limits, so a
+ * texture that halves trust in the qualified number defeats the point of
+ * qualifying it. There is deliberately no Proof-coloured hatch: a texture in a
+ * different hue is still a texture. */
 .hatch {
   background-image: repeating-linear-gradient(
     45deg,
@@ -728,22 +1156,9 @@ body {
 /* ---------------------------------------------------------------------------
  * Motion
  *
- * transform and opacity only. Never height, width, margin or top.
+ * transform, opacity, clip-path and colour only. Never height, width, margin
+ * or top.
  * ------------------------------------------------------------------------- */
-/* Durations, per the §2.7 mapping:
- *   hover colour/border      dur-instant
- *   :active press            dur-fast
- *   tab indicator, panel     dur-base
- *   drawer, dialog           dur-slow
- *   hero first paint         dur-reveal
- * A keyboard-initiated action is never animated at all. */
-/* Every control. Colour and border move at --dur-instant; the press moves at
- * --dur-fast. Two properties, two durations, which is one more than a
- * Tailwind class chain can express — hence a real class.
- *
- * Every hover state does something, and every button has an :active
- * transform. A button that snaps reads cheap; a button that does nothing on
- * hover reads broken. */
 .press {
   transition:
     color var(--dur-instant) var(--ease-out),
@@ -799,7 +1214,7 @@ body {
  * opposite of this product's promise. */
 @keyframes flash {
   from {
-    background-color: var(--color-sodium-tint);
+    background-color: var(--color-sodium-tint-strong);
   }
   to {
     background-color: transparent;
@@ -814,6 +1229,13 @@ body {
   to {
     clip-path: inset(0 0 0 0);
   }
+}
+
+/* A slow breath on a live indicator. Opacity only, 2.4s, so it reads as
+ * "running" rather than as a blinking alarm. */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
 }
 
 .animate-rise {
@@ -843,9 +1265,474 @@ body {
   animation: wipe var(--dur-reveal) var(--ease-out) both;
 }
 
+.animate-live {
+  animation: pulse-dot 2.4s var(--ease-in-out) infinite;
+}
+
 /* Stagger: <=24ms per item, <=8 items, hero only. */
 .stagger > * {
   animation-delay: calc(var(--i, 0) * 24ms);
+}
+
+/* ---------------------------------------------------------------------------
+ * PAPER — the marketing ground
+ *
+ * WHY THIS EXISTS
+ *
+ * The dark rebuild fixed flatness but not dominance. Measured on the shipped
+ * page, sections 04/05/07/08 were four dense dark tables in a row and nothing
+ * on / was the loudest object. ROADMAP.md §4.5 records the fix and gates the
+ * page behind it: put the argument on paper and spend the entire dark ramp on
+ * one thing — the embedded instrument. A #141920 panel dropped onto a paper
+ * page is an APCA Lc ~95 figure-ground event, and it is the *product* doing
+ * the attracting rather than an ornament.
+ *
+ * THE GROUND IS COOL, AND THAT IS THE LOAD-BEARING CONSTRAINT.
+ *
+ * Warm cream (~#F4F1EA) under a high-contrast serif with a terracotta accent
+ * is itself one of the three looks AI-assisted design currently defaults to —
+ * so flipping to cream would have traded one named tell for another. Paper is
+ * solved at hue 258, the Ink ramp's own hue, which keeps Sodium the only warm
+ * object in the system on either ground. That is not a new rule; it is §2.3's
+ * existing rule surviving the polarity change.
+ *
+ * HOW IT WORKS
+ *
+ * Every token below keeps the ROLE its name documents in @theme; only the
+ * value moves. That is deliberate: `ink-250` is 131 uses across src/ and
+ * `ink-900` is 102, so redefining the custom properties in a scope is the only
+ * change that does not mean rewriting 400+ class names. A component written
+ * against the dark ramp renders correctly on paper without being touched.
+ *
+ * WHAT THE SOLVER HAD TO REDECIDE, RATHER THAN MIRROR
+ *
+ *   1. Surface steps are ~2.9 CIE L*, not the dark ramp's 4.5. The 4.5 floor
+ *      was solved for a dark screen, where black-level crush and ambient glare
+ *      eat small steps. At the top of the range the same step is comfortably
+ *      supra-threshold, and a 4.5 ladder would have put the zebra row at
+ *      L* 79 — a stripe heavy enough to read as a selection.
+ *
+ *   2. The ink ramp's index order encodes a dark-polarity assumption. In
+ *      normal polarity an Lc-30 axis mark lands at L* 75 while a 2.07:1
+ *      divider lands at L* 72, so mirroring the dark values would invert the
+ *      ladder and make marks read fainter than the rules they sit on. Every
+ *      step is therefore solved to keep the ladder monotonic, and each one
+ *      clears its APCA floor with headroom rather than sitting on it.
+ *
+ *   3. rule-section stops coinciding with ink-400. On dark those two happened
+ *      to be the same value; on paper WCAG 1.4.11's 3:1 for a meaningful
+ *      non-text boundary is materially darker than an axis mark needs. They
+ *      are solved independently here.
+ *
+ *   4. The accent ramps reverse. sodium-300 is Lc 30 on paper — it cannot
+ *      carry text or a rule — and proof-300 lands at Lc 37, under the Lc 45
+ *      floor tests/tokens.test.ts already asserts for the credibility layer.
+ *      So each index keeps its role and the ramp runs the other way: what was
+ *      the palest tint on dark ("accent text on an accent-tinted surface") is
+ *      the darkest value here, and sodium-700 / proof-700 become the pale
+ *      opaque surface fills.
+ *
+ *   5. The CTA fill does NOT move. Near-black on #ffaf3d is 10.06:1, so the
+ *      one bright amber event per viewport survives the flip intact. It is
+ *      carried by --color-accent-fill, which is identical on both grounds —
+ *      the single place a role token was needed, because fill and mark are one
+ *      token on dark and two here.
+ *
+ * tests/tokens.test.ts asserts the monotonicity, the floors, the isoluminance
+ * and that .instrument mirrors @theme exactly.
+ * ------------------------------------------------------------------------- */
+
+/* The canvas has to land on <html> itself, or overscroll and the area outside
+ * the wrapper stay dark. Literal, because `.paper` is on a descendant and the
+ * token would still resolve to the dark value here. Asserted by test.
+ *
+ * `html[data-theme="light"]` is the same statement for the root-driven case,
+ * where the attribute IS on <html> and there may be no `.paper` element at all.
+ * It has to come first in the list: tests/tokens.test.ts matches
+ * `html:has(.paper)` followed directly by its block. */
+html[data-theme="light"],
+html:has(.paper) {
+  background: #f7f9fc;
+  color: #424c5c;
+  color-scheme: light;
+}
+
+/* TWO WAYS IN, ONE RAMP.
+ *
+ * `:root[data-theme="light"]` is the global switch — set on <html> before first
+ * paint by the inline script in src/app/layout.tsx, from localStorage or from
+ * prefers-color-scheme. `.paper` stays a LOCAL scope, so a light region can
+ * still be placed inside a dark page by hand.
+ *
+ * A selector list rather than a duplicated block, because a second copy of a
+ * 60-token ramp is a second thing to keep in step. `.paper` must stay last:
+ * tests/tokens.test.ts finds this block by matching `.paper {` at line start.
+ *
+ * Specificity does not decide the seam. A nested `.instrument` (0,1,0) still
+ * beats `:root[data-theme="light"]` (0,2,0) here, because these are custom
+ * properties: a declaration on the element itself always wins over a value
+ * inherited from an ancestor, whatever the ancestor's specificity. */
+:root[data-theme="light"],
+.paper {
+  /* Ink — solved at hue 258, monotonic, each step at or above its floor.
+   * L*:  97.9  95.0  92.2  89.0  86.2  74.2  67.1  60.9  53.2  45.3  35.9 … */
+  --color-ink-well: #e9ebef; /* Recessed. Still below canvas.      L* 93.0 */
+  --color-ink-000: #f7f9fc; /* The stock. Page background.        L* 97.9 */
+  --color-ink-050: #eef1f4; /* Base panel surface                 L* 95.0 */
+  --color-ink-100: #e5e9ed; /* Raised surface, table header       L* 92.2 */
+  --color-ink-150: #dce0e5; /* Input fill, hover surface          L* 89.0 */
+  --color-ink-200: #d4d8dd; /* Active surface, zebra row          L* 86.2 */
+  --color-ink-250: #b1b7bf; /* Default divider           1.92:1 · L* 74.2 */
+  --color-ink-300: #9da4ad; /* Divider strong, gridline  2.39:1 · L* 67.1 */
+  /* The lower ramp is spaced by WCAG, not by APCA. Every one of these clears
+   * its APCA floor with room to spare at a much lighter value — ink-500 hits
+   * Lc 64 at L* 53 — but 3.80:1 fails AA, and axis labels, run counts and
+   * timestamps are normal-size text. The dark ramp got AA for free at these
+   * roles; on paper it has to be paid for, and a product positioned on
+   * honesty does not ship sub-AA type to save four points of lightness. */
+  --color-ink-400: #858d99; /* Marks, axis rules.      Lc 57 · 3.18:1 */
+  --color-ink-500: #666f7c; /* Axis labels, faint.     Lc 71 · 4.82:1 */
+  --color-ink-600: #555f6d; /* Muted text, captions.   Lc 78 · 6.14:1 */
+  --color-ink-700: #424c5c; /* Body text.              Lc 86 · 8.23:1 */
+  --color-ink-800: #2d3748; /* Standfirst, high-emph.  Lc 94 · 11.37:1 */
+  --color-ink-900: #131c29; /* Headings, primary ink. Lc 100 · 16.24:1 */
+  --color-ink-max: #000000; /* Reserved. Hover-on-interactive only. */
+
+  --color-rule-section: #6c727d; /* Section boundary. 4.59:1 — clears 1.4.11 */
+  --color-rule: #b1b7bf; /* Panel edge, row divider.      1.92:1 */
+  --color-rule-faint: #d4d8dd; /* In-row sub-divider.     1.36:1 */
+
+  /* Hairlines invert: over stock a line drawn on an unknown ground is ink. */
+  --color-hairline: rgba(19, 28, 41, 0.1);
+  --color-hairline-strong: rgba(19, 28, 41, 0.18);
+
+  /* The lip does NOT invert, and that is deliberate rather than an oversight.
+   *
+   * A panel here is ink-050 (#eef1f4) — DARKER than the stock it sits on, since
+   * there is nowhere lighter than #f7f9fc to go. A shaded top edge on a surface
+   * already darker than its ground reads as a hole in the page. So the edge
+   * stays lit, and the ring below it carries the ink instead. These are the two
+   * values `.paper .raised` used as literals before the depth layer was
+   * tokenised; the rendering is unchanged.
+   *
+   * (DESIGN.md's Part −2 table says the lit edge "inverts to a shaded one".
+   * The stylesheet has never done that. The table is what is wrong.) */
+  --color-lip: rgba(255, 255, 255, 0.7);
+  --color-lip-strong: rgba(255, 255, 255, 0.9);
+  --color-ring-inset: rgba(19, 28, 41, 0.05);
+  --color-ring-inset-strong: rgba(19, 28, 41, 0.08);
+
+  /* Depth and texture on stock. Cool-tinted ink rather than black, so every
+   * mark reads as the same stock the page is printed on. */
+  --color-well-shade: rgba(19, 28, 41, 0.09);
+  --color-texture-dot: rgba(19, 28, 41, 0.07);
+  --color-texture-grid: rgba(19, 28, 41, 0.045);
+  /* The lamp still points from the same place; it has less room to work on
+   * stock, so it comes down rather than off. */
+  --color-spot-near: rgba(153, 104, 33, 0.055);
+  --color-spot-far: rgba(153, 104, 33, 0.018);
+  --color-spot-proof-near: rgba(32, 122, 160, 0.055);
+  --color-spot-proof-far: rgba(32, 122, 160, 0.018);
+  /* Much lighter on stock. 0.72 near-black over a light page is a blackout, and
+   * the panel it sits behind is itself light here — it needs separation, not a
+   * blast door. */
+  --color-scrim: rgba(19, 28, 41, 0.34);
+
+  /* Sodium, reversed by role. 300 is still THE MARK and still means measured. */
+  --color-sodium-100: #5c3c0c; /* Accent text on an accent-tinted surface */
+  --color-sodium-200: #815516; /* Hover state of accent text/icon */
+  --color-sodium-300: #996821; /* THE MARK. Lc 70 · 4.57:1 on stock. */
+  --color-sodium-400: #c78933; /* Pressed / active */
+  --color-sodium-500: #edb774; /* Accent hairline, annotation stem */
+  --color-sodium-600: #fcd7ab; /* Deep hairline on a tinted surface */
+  --color-sodium-700: #fff2df; /* Accent-tinted surface fill, opaque */
+  --color-sodium-tint: rgba(153, 104, 33, 0.09);
+  --color-sodium-tint-strong: rgba(153, 104, 33, 0.16);
+  --color-sodium-glow: rgba(153, 104, 33, 0.26);
+
+  /* Proof. Still the blue pencil, still means NOT MEASURED. */
+  --color-proof-100: #034862;
+  --color-proof-200: #086689;
+  --color-proof-300: #207aa0; /* THE PROOF MARK. Lc 69 · 4.57:1 on stock. */
+  --color-proof-400: #399fce;
+  --color-proof-500: #82caf0;
+  --color-proof-600: #b4e4fd;
+  --color-proof-700: #e2f7ff;
+  --color-proof-tint: rgba(32, 122, 160, 0.09);
+  --color-proof-tint-strong: rgba(32, 122, 160, 0.16);
+
+  /* Still isoluminant, and still for the same reason. 0.15 L* apart. */
+  --color-sig-up: #008258; /* Visibility gained. L* 47.8 · 4.59:1 */
+  --color-sig-down: #be4a58; /* Visibility lost.   L* 47.7 · 4.62:1 */
+  --color-sig-flat: #808793; /* No change.         L* 56.4 */
+  --color-sig-up-tint: rgba(0, 130, 88, 0.09);
+  --color-sig-down-tint: rgba(190, 74, 88, 0.09);
+
+  /* Series strokes darkened to sit on stock rather than on void. Copilot stays
+   * deliberately the quietest — it is the 4%-weight engine. */
+  --color-series-chatgpt: #10896a;
+  --color-series-ai-overviews: #2f6dc4;
+  --color-series-gemini: #6b4fc4;
+  --color-series-perplexity: #12839a;
+  --color-series-claude: #b45a37;
+  --color-series-copilot: #8c7538;
+
+  /* Deprecated aliases, kept in step so a stale class never renders unset. */
+  --color-bg: #f7f9fc;
+  --color-surface: #eef1f4;
+  --color-surface-2: #e5e9ed;
+  --color-border: #b1b7bf;
+  --color-border-strong: #9da4ad;
+  --color-ink: #131c29;
+  --color-muted: #555f6d;
+  --color-faint: #666f7c;
+  --color-signal: #996821;
+  --color-signal-dim: #815516;
+  --color-positive: #008258;
+  --color-critical: #be4a58;
+  --color-warn: #207aa0;
+}
+
+/* ---------------------------------------------------------------------------
+ * INSTRUMENT — the dark ramp, restored inside a paper page.
+ *
+ * This is the object the flip exists to create. It must appear AFTER .paper:
+ * both selectors are one class, so source order is what lets a panel nested in
+ * a paper page win back the dark values.
+ *
+ * The values are literal rather than var() indirection because @theme's own
+ * declarations are literal, and Tailwind resolves opacity modifiers against
+ * them. tests/tokens.test.ts asserts this block mirrors @theme exactly, so the
+ * duplication cannot drift.
+ * ------------------------------------------------------------------------- */
+.instrument {
+  --color-ink-well: #040609;
+  --color-ink-000: #0a0d13;
+  --color-ink-050: #141920;
+  --color-ink-100: #1d232d;
+  --color-ink-150: #272e38;
+  --color-ink-200: #313944;
+  --color-ink-250: #3e4753;
+  --color-ink-300: #4a535f;
+  --color-ink-400: #737c88;
+  --color-ink-500: #949ca8;
+  --color-ink-600: #b0b7c2;
+  --color-ink-700: #cad1d9;
+  --color-ink-800: #dee3e9;
+  --color-ink-900: #f0f3f6;
+  --color-ink-max: #ffffff;
+
+  --color-rule-section: #737c88;
+  --color-rule: #3e4753;
+  --color-rule-faint: #313944;
+
+  --color-hairline: rgba(255, 255, 255, 0.08);
+  --color-hairline-strong: rgba(255, 255, 255, 0.16);
+  --color-lip: rgba(255, 255, 255, 0.05);
+  --color-lip-strong: rgba(255, 255, 255, 0.09);
+  --color-ring-inset: rgba(255, 255, 255, 0.03);
+  --color-ring-inset-strong: rgba(255, 255, 255, 0.05);
+  --color-well-shade: rgba(0, 0, 0, 0.5);
+  --color-texture-dot: rgba(255, 255, 255, 0.035);
+  --color-texture-grid: rgba(255, 255, 255, 0.022);
+  --color-spot-near: rgba(255, 175, 61, 0.07);
+  --color-spot-far: rgba(255, 175, 61, 0.02);
+  --color-spot-proof-near: rgba(101, 189, 232, 0.07);
+  --color-spot-proof-far: rgba(101, 189, 232, 0.02);
+  --color-scrim: rgba(10, 13, 19, 0.72);
+
+  --color-sodium-100: #ffe2c1;
+  --color-sodium-200: #ffcd8d;
+  --color-sodium-300: #ffaf3d;
+  --color-sodium-400: #de9217;
+  --color-sodium-500: #9e6711;
+  --color-sodium-600: #623f0b;
+  --color-sodium-700: #362207;
+  --color-sodium-tint: rgba(255, 175, 61, 0.1);
+  --color-sodium-tint-strong: rgba(255, 175, 61, 0.16);
+  --color-sodium-glow: rgba(255, 175, 61, 0.24);
+
+  --color-proof-100: #c8ebfe;
+  --color-proof-200: #9cd7f7;
+  --color-proof-300: #65bde8;
+  --color-proof-400: #379ecc;
+  --color-proof-500: #147298;
+  --color-proof-600: #054963;
+  --color-proof-700: #042736;
+  --color-proof-tint: rgba(101, 189, 232, 0.1);
+  --color-proof-tint-strong: rgba(101, 189, 232, 0.16);
+
+  --color-sig-up: #35c39a;
+  --color-sig-down: #ff8794;
+  --color-sig-flat: #949ba5;
+  --color-sig-up-tint: rgba(53, 195, 154, 0.1);
+  --color-sig-down-tint: rgba(255, 135, 148, 0.1);
+
+  --color-series-chatgpt: #3fcaa2;
+  --color-series-ai-overviews: #6ba6f8;
+  --color-series-gemini: #a894f7;
+  --color-series-perplexity: #47c9dd;
+  --color-series-claude: #e28a6d;
+  --color-series-copilot: #bfa76d;
+
+  --color-bg: #0a0d13;
+  --color-surface: #141920;
+  --color-surface-2: #1d232d;
+  --color-border: #3e4753;
+  --color-border-strong: #4a535f;
+  --color-ink: #f0f3f6;
+  --color-muted: #b0b7c2;
+  --color-faint: #949ca8;
+  --color-signal: #ffaf3d;
+  --color-signal-dim: #de9217;
+  --color-positive: #35c39a;
+  --color-critical: #ff8794;
+  --color-warn: #65bde8;
+}
+
+/* The paint, and only the paint, goes in a layer.
+ *
+ * Custom properties are safe unlayered — a utility consumes them rather than
+ * competing with them. `background` and `color` are not: unlayered rules beat
+ * every Tailwind layer, so a bare `.instrument { background }` would silently
+ * outrank `bg-accent-fill` on the same element and the closing CTA band would
+ * paint itself dark instead of amber. In @layer base, utilities win as they
+ * should. */
+@layer base {
+  :root[data-theme="light"],
+  .paper {
+    background: var(--color-ink-000);
+    color: var(--color-ink-700);
+  }
+
+  .instrument {
+    background: var(--color-ink-000);
+    color: var(--color-ink-700);
+    color-scheme: dark;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Depth on paper
+ *
+ * .raised is a lit top edge, which is how a panel is lit on a dark ground and
+ * is meaningless on a light one. More to the point, elevation on paper cannot
+ * be expressed by stepping the surface at all: there is nowhere lighter than
+ * the stock to go. The dark ramp's whole depth device is unavailable here by
+ * construction rather than by taste, which is the reason §2.11's "no drop
+ * shadow" is relaxed for exactly one token — and only on .instrument, the
+ * object the shadow exists to lift off the page.
+ * ------------------------------------------------------------------------- */
+/* .raised, .raised-strong, .well, .dotfield, .gridfield and both .spot lamps
+ * used to be re-specified here as a second set of literals. They are not any
+ * more: each one reads a --color-* token that this scope has already flipped
+ * above, so there is one rule per effect and the nested-.instrument seam holds
+ * without a restoration rule. See the depth-layer note in @theme.
+ *
+ * What is left below is the pair that genuinely cannot be expressed as a colour
+ * swap, because on stock the effect does not exist at all on the other ground.
+ * ------------------------------------------------------------------------- */
+
+/* THE ONE LICENSED DROP SHADOW, and the one prohibition Part −2 relaxed.
+ *
+ * Elevation on paper cannot be expressed by stepping the surface: there is
+ * nowhere lighter than the stock to go, so the dark ramp's whole depth device
+ * is unavailable here by construction rather than by taste. Cool-tinted rather
+ * than black, so the shadow reads as the same stock the page is printed on.
+ * Tight and short — a haze reads as a 2015 card.
+ *
+ * Deliberately absent on the dark ground, where the panel separates by surface
+ * step plus .raised instead.
+ *
+ * `:not(.bleed)` because the closing CTA band (src/app/page.tsx) is
+ * `instrument bleed bg-accent-fill` — it wears `.instrument` only to pin the
+ * dark ink ramp so near-black type reads on amber, and it is edge-to-edge.
+ * A full-bleed band cannot cast a shadow onto a page it has no margin against;
+ * it just gets a dark smear along two edges. */
+:root[data-theme="light"] .instrument:not(.bleed),
+.paper .instrument:not(.bleed) {
+  box-shadow:
+    0 1px 2px rgba(19, 28, 41, 0.1),
+    0 10px 28px -10px rgba(19, 28, 41, 0.24);
+}
+
+/* Overlays float above stock, so the shadow lightens with the ground. Not a
+ * --color-* token, so tests/tokens.test.ts's seam check does not reach it: a
+ * detached overlay is a child of <body>, never of an .instrument, so there is
+ * nothing for .instrument to restore. */
+:root[data-theme="light"],
+.paper {
+  --shadow-overlay:
+    0 24px 64px -20px rgba(19, 28, 41, 0.28), 0 2px 8px rgba(19, 28, 41, 0.12);
+}
+
+/* ---------------------------------------------------------------------------
+ * The polarity flip itself
+ *
+ * A hard cut between two full-page polarities is harsh, and a 200ms transition
+ * on every element is expensive. So: colour only, at --dur-instant, and only
+ * while the toggle has stamped `data-theme-shift` on <html> — removed on a
+ * timer, so nothing is transitioning during ordinary scrolling or hover.
+ *
+ * DESIGN.md §2.7 rule 1 permits colour transitions and rule 5's "numbers never
+ * animate" is safe here because no geometry and no value moves. The reduced
+ * motion block below keeps colour transitions for the same reason: a state
+ * change still has to be legible.
+ * ------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme-shift] *,
+  html[data-theme-shift] *::before,
+  html[data-theme-shift] *::after {
+    transition:
+      background-color var(--dur-instant) linear,
+      border-color var(--dur-instant) linear,
+      color var(--dur-instant) linear,
+      fill var(--dur-instant) linear,
+      stroke var(--dur-instant) linear;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * The polarity control — src/components/ui/ThemeToggle.tsx
+ *
+ * The selected cell is matched on <html>'s `data-theme-choice`, which
+ * THEME_INIT_SCRIPT stamps before first paint, rather than on a class React
+ * adds after hydration. The server cannot read localStorage, so anything driven
+ * from component state would paint "Auto" selected and then jump. This way the
+ * first frame is already right and React is left owning only aria-checked.
+ *
+ * The tick is a ::after and NOT a box-shadow, which matters: `:focus-visible`
+ * above is a box-shadow, and a selected-state box-shadow here would outrank it
+ * on specificity and silently delete the focus ring on the one cell most likely
+ * to be focused. Fill and colour are safe to set directly — they do not collide.
+ * ------------------------------------------------------------------------- */
+.theme-cell {
+  position: relative;
+}
+
+html[data-theme-choice="system"] .theme-cell[data-theme-cell="system"],
+html[data-theme-choice="light"] .theme-cell[data-theme-cell="light"],
+html[data-theme-choice="dark"] .theme-cell[data-theme-cell="dark"] {
+  background: var(--color-ink-200);
+  color: var(--color-ink-900);
+}
+
+/* §2.6's selected-row device turned through 90°: the cells sit side by side, so
+ * the 2px Sodium tick lands on the bottom edge instead of the left. */
+html[data-theme-choice="system"] .theme-cell[data-theme-cell="system"]::after,
+html[data-theme-choice="light"] .theme-cell[data-theme-cell="light"]::after,
+html[data-theme-choice="dark"] .theme-cell[data-theme-cell="dark"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: var(--color-sodium-300);
+  pointer-events: none;
+}
+
+/* A control that cannot work is worse than no control. */
+.no-js .theme-toggle {
+  display: none;
 }
 
 /* ---------------------------------------------------------------------------
@@ -870,7 +1757,8 @@ body {
   .animate-rise,
   .animate-tape,
   .animate-flash,
-  .animate-wipe {
+  .animate-wipe,
+  .animate-live {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

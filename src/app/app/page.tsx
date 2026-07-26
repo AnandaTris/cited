@@ -478,7 +478,14 @@ function Measured({ bundle }: { bundle: LoadedBundle }) {
                           {ASSISTANTS.map((a) => {
                             // "—" means asked and absent. A surface that was
                             // never queried must not borrow that meaning, so it
-                            // gets its own mark and its own label.
+                            // gets its own mark and its own label: an empty cell
+                            // on a Proof hairline. It stays empty because
+                            // absence is drawn as emptiness, and it stays cyan
+                            // because "we never asked" is a limit we disclose,
+                            // not an engine that fell over — the hatch is
+                            // reserved for the latter, and a texture on the
+                            // qualified cell measurably costs trust in it
+                            // (study cited in src/components/CoverageNote.tsx).
                             const asked = measuredHere.has(a.id);
                             const cell = r.byAssistant[a.id];
                             const present = asked && cell && cell.rank !== null;
@@ -496,7 +503,7 @@ function Measured({ bundle }: { bundle: LoadedBundle }) {
                                     ? "border-sodium-500 bg-sodium-tint text-sodium-100"
                                     : asked
                                       ? "border-ink-250 text-ink-500"
-                                      : "hatch border-ink-250 text-ink-500"
+                                      : "border-proof-500/60 text-proof-300"
                                 }`}
                               >
                                 {present ? cell.rank : ""}
