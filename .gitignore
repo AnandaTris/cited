@@ -42,3 +42,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .gstack/
+
+# Session-local agent skills (installed per-session, never committed)
+.agents/
+.claude/skills/
+skills-lock.json
