@@ -67,23 +67,34 @@ export function Stat({
       </p>
 
       {hasFooter ? (
-        <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
           {delta !== undefined ? <Delta value={delta} /> : null}
-          {ci ? <span className="tnum t-data-sm text-ink-500">±{ci}</span> : null}
+          {/* The interval is set in Proof. This is the smallest detail in the
+            * system and the one that states the whole thesis: a product whose
+            * pitch is "we publish our own error bars" should render the error
+            * bar in the colour reserved for what it could not measure. It used
+            * to be ink-500 — the faintest value on the ramp, below body-copy
+            * contrast — which put the differentiator in the least legible ink
+            * available. */}
+          {ci ? (
+            <span className="tnum t-data-sm text-proof-300">±{ci}</span>
+          ) : null}
           {since ? <span className="t-data-sm text-ink-500">{since}</span> : null}
         </p>
       ) : null}
 
-      {/* ink-600 (5.8:1), not the ink-500 used for the interval above it.
-        * ink-500 is licensed only for information that is duplicated or
-        * non-essential; the run count and the provenance of the number are
-        * neither, and "Modelled" in particular must never be the faintest
-        * thing in the cell. */}
+      {/* The run count and the provenance are never the faintest thing in the
+        * cell. "Modelled" in particular carries Proof, so it is findable at a
+        * glance rather than hidden in grey micro-type. */}
       {runs !== undefined || measured !== undefined ? (
-        <p className="flex flex-wrap items-baseline gap-x-2 t-micro text-ink-600">
-          {runs !== undefined ? <span className="tnum">{runs} runs</span> : null}
+        <p className="flex flex-wrap items-baseline gap-x-2.5 t-micro">
+          {runs !== undefined ? (
+            <span className="tnum text-ink-600">{runs} runs</span>
+          ) : null}
           {measured !== undefined ? (
-            <span>{measured ? "Measured" : "Modelled"}</span>
+            <span className={measured ? "text-ink-600" : "text-proof-300"}>
+              {measured ? "Measured" : "Modelled"}
+            </span>
           ) : null}
         </p>
       ) : null}

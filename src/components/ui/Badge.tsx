@@ -14,11 +14,19 @@ import { cx } from "./cx";
  * Radius is 2px. `rounded-full` is for avatars — not buttons, not badges.
  */
 
-export type BadgeTone = "default" | "accent" | "up" | "down" | "quiet";
+export type BadgeTone =
+  | "default"
+  | "accent"
+  | "proof"
+  | "up"
+  | "down"
+  | "quiet";
 
 const TONES: Record<BadgeTone, string> = {
   default: "border-ink-300 text-ink-600",
   accent: "border-sodium-500 bg-sodium-tint text-sodium-300",
+  // The honesty layer. A limit we chose and disclosed, not a fault we hit.
+  proof: "border-proof-500 bg-proof-tint text-proof-300",
   up: "border-sig-up/40 bg-sig-up-tint text-sig-up",
   down: "border-sig-down/40 bg-sig-down-tint text-sig-down",
   quiet: "border-ink-250 text-ink-500",
@@ -87,11 +95,21 @@ export function Chip({
  * product rule rather than a visual one: modelled data must never be presented
  * as a measurement.
  *
- * `measured` renders as calm ink. `modelled` renders hatched — the same
- * diagonal hatch the system uses for degraded and rate-limited states —
- * because a simulation is precisely a surface we could not measure. It is
- * deliberately impossible to mistake one for the other at a glance, and
- * deliberately not a colour, so it cannot be misread as good or bad.
+ * `measured` renders as calm ink. `modelled` now renders in Proof, with a
+ * 6px dot, where it used to render as a grey diagonal hatch on grey text.
+ *
+ * Why that changed. The hatch was chosen so a simulation could not be misread
+ * as good or bad, and that reasoning was right — but it made the single most
+ * important label in the product the *least* legible thing on the screen. The
+ * hatch reads as "disabled" at a glance, and grey-on-grey at 11px meant the
+ * one word that separates this product from every competitor was the hardest
+ * word on the page to find.
+ *
+ * Proof solves both halves: it is unmistakably not ink, so it cannot be missed,
+ * and cyan is nowhere in the up/down vocabulary, so it still cannot be read as
+ * "your visibility collapsed". The hatch survives for genuine runtime
+ * degradation — a rate-limited engine, a stale run — which is a different
+ * claim: one is a limit we disclose, the other is a thing that went wrong.
  */
 export function SourceMark({
   measured,
@@ -106,13 +124,20 @@ export function SourceMark({
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1.5 rounded-1 border px-1.5 py-0.5 t-label",
+        "inline-flex items-center gap-1.5 rounded-1 border px-2 py-0.5 t-label",
         measured
           ? "border-ink-300 text-ink-600"
-          : "hatch border-ink-300 text-ink-600",
+          : "border-proof-500 bg-proof-tint text-proof-300",
         className,
       )}
     >
+      <span
+        aria-hidden
+        className={cx(
+          "block h-1.5 w-1.5 shrink-0 rounded-0",
+          measured ? "bg-ink-500" : "bg-proof-300",
+        )}
+      />
       {children ?? (measured ? "Measured" : "Modelled")}
     </span>
   );
