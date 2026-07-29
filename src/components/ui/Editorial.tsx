@@ -289,7 +289,7 @@ export function PullQuote({
         <p className="t-d2 max-w-[30ch] text-ink-900">{children}</p>
       </blockquote>
       {cite ? (
-        <figcaption className="mt-4 pl-6 t-data-sm text-ink-600">
+        <figcaption className="mt-4 pl-6 t-prose-sm text-ink-600">
           {cite}
         </figcaption>
       ) : null}

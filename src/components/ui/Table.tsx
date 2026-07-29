@@ -57,7 +57,7 @@ export function Table({
   return (
     <table
       className={cx(
-        "table-0 t-data",
+        "table-0 t-cell",
         zebra && "table-zebra",
         sticky && "table-sticky",
         className,
@@ -158,7 +158,7 @@ export function TD({
     <td
       className={cx(
         "px-3 py-2 align-middle",
-        numeric ? "tnum text-right text-ink-800" : "text-ink-700",
+        numeric ? "font-mono tnum text-right text-ink-800" : "text-ink-700",
         className,
       )}
       {...rest}

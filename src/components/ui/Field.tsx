@@ -66,11 +66,11 @@ export function Field({
       {children}
 
       {error ? (
-        <p id={`${htmlFor}-error`} className="t-data-sm text-sig-down">
+        <p id={`${htmlFor}-error`} className="t-prose-sm text-sig-down">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${htmlFor}-hint`} className="t-data-sm text-ink-500">
+        <p id={`${htmlFor}-hint`} className="t-prose-sm text-ink-500">
           {hint}
         </p>
       ) : null}

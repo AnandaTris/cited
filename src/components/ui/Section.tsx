@@ -95,9 +95,13 @@ export function Section({
 }) {
   return (
     <section id={id} className={cx("spine", className)}>
+      {/* The concourse sign. This used to be three loose grey labels stacked in
+          a 220px rail — decoration that read as chrome. A hall numbers its
+          boards and bolts the number to the wall, so the index becomes a real
+          sign and the name and clock sit beside it as the plate they are. */}
       <div className="spine-index">
-        {index ? <span className="t-label-lg text-ink-600">{index}</span> : null}
-        {name ? <span className="t-label text-ink-500">{name}</span> : null}
+        {index ? <span className="sign">{index}</span> : null}
+        {name ? <span className="t-label text-ink-600">{name}</span> : null}
         {meta ? <span className="t-micro tnum text-ink-500">{meta}</span> : null}
       </div>
       <div className={cx("spine-body", bodyClassName)}>{children}</div>

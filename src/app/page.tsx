@@ -450,15 +450,15 @@ export default function Home() {
                 </Eyebrow>
 
                 <Display level={1} as="h1" className="mt-5 text-balance">
-                  When a buyer asks an AI which tool to use, does it say your name?
+                  Your client asks if they show up in ChatGPT. This is the answer.
                 </Display>
 
                 {/* The standfirst tier. 19px at ink-800 — one size step and one
                     ink step above body, so the headline has something to hand
                     off to instead of dropping straight to 17px grey. */}
                 <Standfirst className="mt-6">
-                  We ask an assistant what your buyers ask, record which brands it names and in
-                  what order, and print the run count beside every figure.
+                  We ask an assistant what your client's buyers ask, record which brands it names
+                  and in what order, and print the run count beside every figure.
                 </Standfirst>
 
                 {/* The domain field. Self-referential encoding is the strongest
@@ -467,7 +467,7 @@ export default function Home() {
                     GET form, so it works with no JavaScript. */}
                 <form action="/scan" method="get" className="mt-8">
                   <label htmlFor="hero-domain" className="t-label text-ink-500">
-                    Your domain
+                    Client domain
                   </label>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <input
@@ -476,7 +476,7 @@ export default function Home() {
                       type="text"
                       inputMode="url"
                       autoComplete="url"
-                      placeholder="yourdomain.com"
+                      placeholder="clientdomain.com"
                       className="press h-10 min-w-0 flex-1 rounded-1 border border-ink-300 bg-ink-150 px-3 t-ui text-ink-900 placeholder:text-ink-500 hover:border-ink-400"
                     />
                     <Button type="submit" variant="primary">
@@ -503,7 +503,7 @@ export default function Home() {
                     call to action, the instrument column ends at its own
                     provenance. */}
                 <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-8">
-                  <p className="t-data-sm text-ink-600">
+                  <p className="t-prose-sm text-ink-600">
                     Six tracked prompts, one demo brand. Named first on 01. Not named at all on
                     02, a question the same buyer asks the same week. That gap is the product.
                   </p>
@@ -647,7 +647,7 @@ export default function Home() {
                   {SPEC.map((row) => (
                     <TR key={row.measure} height="loose">
                       <TH scope="row" className="text-left align-middle">
-                        <span className="t-data text-ink-900">{row.measure}</span>
+                        <span className="board-dest t-ui">{row.measure}</span>
                       </TH>
                       <TD>{row.method}</TD>
                       <TD className="text-ink-600">{row.cadence}</TD>
@@ -681,19 +681,35 @@ export default function Home() {
                   >
                     <THead>
                       <tr>
-                        <TH className="min-w-[14rem]">Surface</TH>
-                        <TH numeric className="min-w-[7rem]">
+                        {/* These min-widths summed to ~850px inside a 726px
+                            column, so the reason codes — the one element this
+                            section exists to show — could only be read by
+                            scrolling sideways. Sized to fit instead, with Why
+                            taking whatever is left and wrapping into it. */}
+                        <TH className="w-[11rem]">Surface</TH>
+                        <TH numeric className="w-[5.5rem]">
                           Weight
                         </TH>
-                        <TH className="min-w-[11rem]">Queried</TH>
-                        <TH className="min-w-[24rem]">Why</TH>
+                        <TH className="w-[9rem]">Queried</TH>
+                        <TH>Why</TH>
                       </tr>
                     </THead>
                     <TBody>
                       {ASSISTANTS.map((assistant) => (
-                        <TR key={assistant.id} height="loose">
+                        /* The board's third rule: a row that cannot depart states
+                           its cause. A surface we cannot query keeps its place in
+                           the grid, is struck rather than dimmed, and carries a
+                           reason code set at the same size as the row it explains.
+                           An absence rendered as blank space is a fact the reader
+                           has to infer; a struck row with a stated cause is the
+                           same fact told so they can act on it. */
+                        <TR
+                          key={assistant.id}
+                          height="loose"
+                          className={assistant.queryable ? undefined : "board-row-stopped"}
+                        >
                           <TH scope="row" className="text-left align-middle">
-                            <span className="flex items-center gap-2.5 t-data text-ink-900">
+                            <span className="board-dest flex items-center gap-2.5 t-ui">
                               <Keyline assistant={assistant.id} />
                               {assistant.label}
                             </span>
@@ -702,26 +718,30 @@ export default function Home() {
                           <TD>
                             <span
                               className={cx(
-                                "inline-flex items-center gap-2 rounded-1 border px-2 py-1 t-label",
+                                "inline-flex items-center gap-2 whitespace-nowrap rounded-1 border px-2 py-1 t-label",
                                 assistant.queryable
-                                  ? "border-ink-300 text-ink-700"
-                                  : "border-proof-500 bg-proof-tint text-proof-300",
+                                  ? "border-sodium-500 bg-sodium-tint text-sodium-300"
+                                  : "border-stop-500 bg-stop-tint text-stop-300",
                               )}
                             >
                               <span
                                 aria-hidden
                                 className={cx(
-                                  "block h-1.5 w-1.5 shrink-0 rounded-0",
-                                  assistant.queryable ? "bg-sodium-300" : "bg-proof-300",
+                                  "lamp",
+                                  assistant.queryable ? "lamp-live" : "lamp-stopped",
                                 )}
                               />
                               {assistant.queryable ? "Live" : "Not queried"}
                             </span>
                           </TD>
-                          <TD className="text-ink-600">
-                            {assistant.queryable
-                              ? "Queried through the Anthropic SDK on every scheduled scan."
-                              : unmeasuredReason(assistant)}
+                          <TD>
+                            {assistant.queryable ? (
+                              <span className="t-prose-sm text-ink-600">
+                                Queried through the Anthropic SDK on every scheduled scan.
+                              </span>
+                            ) : (
+                              <span className="reason-code">{unmeasuredReason(assistant)}</span>
+                            )}
                           </TD>
                         </TR>
                       ))}
@@ -831,7 +851,7 @@ export default function Home() {
                       {WORKLIST.map((criterion, i) => (
                         <TR key={criterion} height="base">
                           <TH scope="row" className="text-left align-middle">
-                            <span className="t-data text-ink-800">{criterion}</span>
+                            <span className="board-dest t-ui">{criterion}</span>
                           </TH>
                           <TD>
                             <Mark
@@ -918,7 +938,7 @@ sentimentMultiplier = positive 1.00
                       neutral  0.85
                       negative 0.40`}
                 </pre>
-                <p className="border-t border-ink-250 bg-ink-050 px-5 py-4 t-data-sm text-ink-600">
+                <p className="border-t border-ink-250 bg-ink-050 px-5 py-4 t-prose-sm text-ink-600">
                   Worked example. Named second, positively, on a surface weighted 0.42:{" "}
                   <span className="tnum text-ink-900">
                     0.42 × (1 / 1.45) × 1.00 = 0.290 of a possible 0.420.
@@ -1038,7 +1058,7 @@ sentimentMultiplier = positive 1.00
                 type="text"
                 inputMode="url"
                 autoComplete="url"
-                placeholder="yourdomain.com"
+                placeholder="clientdomain.com"
                 className="press h-11 min-w-0 flex-1 rounded-1 border border-sodium-700/40 bg-sodium-100 px-3 t-ui text-ink-000 placeholder:text-sodium-700/70 focus-visible:border-ink-000"
               />
               <button
@@ -1060,7 +1080,7 @@ sentimentMultiplier = positive 1.00
                 <span aria-hidden className="mb-[0.3em] block h-[3px] w-[3px] bg-sodium-300" />
               </p>
               <UtcClock className="mt-3 block t-micro text-ink-500" />
-              <p className="mt-4 max-w-[36ch] t-data-sm text-ink-600">
+              <p className="mt-4 max-w-[36ch] t-prose-sm text-ink-600">
                 A measuring instrument that publishes its own error bars.
               </p>
               <ThemeToggle className="mt-5" />
@@ -1113,7 +1133,7 @@ sentimentMultiplier = positive 1.00
               <p className="t-micro text-ink-600">
                 Prompt sets disclosed · formula published · sources cited
               </p>
-              <p className="mt-3 max-w-[44ch] t-data-sm text-ink-600 md:ml-auto">
+              <p className="mt-3 max-w-[44ch] t-prose-sm text-ink-600 md:ml-auto">
                 Without an assistant key the product runs on a modelled dataset and says so on
                 every screen and in every API response. We would rather be checkable than
                 impressive.

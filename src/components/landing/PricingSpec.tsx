@@ -98,15 +98,15 @@ function accentFor(plan: Plan): string | false {
 
 function CellMark({ value }: { value: Cell }) {
   if (typeof value === "string") {
-    return <span className="tnum t-data text-ink-800">{value}</span>;
+    return <span className="tnum t-cell text-ink-800">{value}</span>;
   }
   return (
     <span className="relative inline-flex items-center">
       <span
         aria-hidden
         className={cx(
-          "block h-1.5 w-1.5 rounded-0",
-          value ? "bg-sodium-300" : "border border-ink-400",
+          "lamp",
+          value ? "lamp-live" : "border border-ink-400 bg-transparent",
         )}
       />
       <span className="sr-only">{value ? "Included" : "Not included"}</span>
@@ -166,7 +166,7 @@ export default function PricingSpec({
               </TH>
               {PLANS.map((plan) => (
                 <TD key={plan.id} className={cx("align-top", accentFor(plan))}>
-                  <span className="t-data-sm text-ink-600">{plan.blurb}</span>
+                  <span className="t-prose-sm text-ink-600">{plan.blurb}</span>
                 </TD>
               ))}
             </TR>
@@ -208,7 +208,7 @@ export default function PricingSpec({
         Free grader · {freePrompts} prompts · {freeRunsPerHour} runs an hour · no account, no
         card, nothing stored.
       </p>
-      <p className="mt-2 t-data-sm text-ink-600">
+      <p className="mt-2 t-prose-sm text-ink-600">
         {TRIAL.blurb} Annual prices are billed yearly. The only emphasis on this table is a
         hairline: Signal is where attribution turns on, and that is the whole reason it costs
         more.

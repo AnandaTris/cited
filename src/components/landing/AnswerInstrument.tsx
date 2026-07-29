@@ -217,7 +217,7 @@ export default function AnswerInstrument() {
               {current.intent}
             </span>
           </p>
-          <p className="mt-2 t-data text-ink-800">
+          <p className="mt-2 t-prose-sm text-ink-800">
             <span aria-hidden className="text-ink-500">
               {"> "}
             </span>
