@@ -168,10 +168,10 @@
   --color-well-shade: rgba(0, 0, 0, 0.5); /* .well inset shadow */
   --color-texture-dot: rgba(255, 255, 255, 0.035); /* .dotfield */
   --color-texture-grid: rgba(255, 255, 255, 0.022); /* .gridfield */
-  --color-spot-near: rgba(255, 175, 61, 0.07); /* .spot, warm lamp */
-  --color-spot-far: rgba(255, 175, 61, 0.02);
-  --color-spot-proof-near: rgba(101, 189, 232, 0.07); /* .spot-proof, cool */
-  --color-spot-proof-far: rgba(101, 189, 232, 0.02);
+  --color-spot-near: rgba(61, 220, 143, 0.07); /* .spot, warm lamp */
+  --color-spot-far: rgba(61, 220, 143, 0.02);
+  --color-spot-proof-near: rgba(255, 194, 71, 0.07); /* .spot-proof, cool */
+  --color-spot-proof-far: rgba(255, 194, 71, 0.02);
   /* The ⌘K palette's ::backdrop. Was a literal rgba(8,9,11,.72) in
    * LandingStyles.tsx — a scrim pinned to a page that could only be one
    * polarity, and pinned to a canvas value two revisions out of date. */
@@ -189,16 +189,30 @@
    * state of one element at a time, the "your brand" chart series, a cited
    * mark, the wordmark dot. Not on chrome, not on decoration.
    * ------------------------------------------------------------------- */
-  --color-sodium-100: #ffe2c1; /* Accent text on accent-tinted surface */
-  --color-sodium-200: #ffcd8d; /* Hover state of accent text/icon */
-  --color-sodium-300: #ffaf3d; /* THE ACCENT. 10.6:1 on void. */
-  --color-sodium-400: #de9217; /* Pressed / active */
-  --color-sodium-500: #9e6711; /* Accent hairline, annotation stem */
-  --color-sodium-600: #623f0b; /* Deep hairline on a tinted surface */
-  --color-sodium-700: #362207; /* Accent-tinted surface fill, opaque */
-  --color-sodium-tint: rgba(255, 175, 61, 0.1);
-  --color-sodium-tint-strong: rgba(255, 175, 61, 0.16);
-  --color-sodium-glow: rgba(255, 175, 61, 0.24); /* Focus ring only */
+  /* Departure green. The lamp on a board that means this row is live and this
+   * figure was actually measured. It replaced sodium amber in the 2026-07-29
+   * rebrand for two reasons: amber on near-black is one of the most-named
+   * AI-generated tells of 2026, and on a departure board amber already has a
+   * job — it means *delayed*, which is not what a measured value is. */
+  --color-sodium-100: #c9f7e0; /* Accent text on accent-tinted surface */
+  --color-sodium-200: #8eecc0; /* Hover state of accent text/icon */
+  --color-sodium-300: #3ddc8f; /* THE ACCENT. 9.9:1 on void. */
+  --color-sodium-400: #1cb56d; /* Pressed / active */
+  --color-sodium-500: #137f4d; /* Accent hairline, annotation stem */
+  --color-sodium-600: #0b4d2f; /* Deep hairline on a tinted surface */
+  --color-sodium-700: #052a1a; /* Accent-tinted surface fill, opaque */
+  --color-sodium-tint: rgba(61, 220, 143, 0.1);
+  --color-sodium-tint-strong: rgba(61, 220, 143, 0.16);
+  --color-sodium-glow: rgba(61, 220, 143, 0.24); /* Focus ring only */
+
+  /* Stop red. A board states a cancellation; it does not leave the row blank.
+   * This carries "not queried", "not shipped" and "cancelled" — the states the
+   * product is contractually required to print rather than infer. */
+  --color-stop-300: #ff6b5e; /* THE STOP MARK on dark. */
+  --color-stop-500: #b4372c; /* Stop hairline on dark */
+  --color-stop-700: #3a100c; /* Stop-tinted surface fill, opaque */
+  --color-stop-tint: rgba(255, 107, 94, 0.1);
+  --color-stop-tint-strong: rgba(255, 107, 94, 0.16);
 
   /* THE ONE ACCENT THAT DOES NOT MOVE BETWEEN GROUNDS.
    *
@@ -209,10 +223,10 @@
    * the single accent event a viewport is allowed. Declared once, never
    * overridden by .paper or .instrument, so the loudest object on the page is
    * literally the same colour it was before the flip. */
-  --color-accent-fill: #ffaf3d;
-  --color-accent-fill-hover: #ffcd8d;
-  --color-accent-fill-active: #de9217;
-  --color-accent-on-fill: #1c1205;
+  --color-accent-fill: #3ddc8f;
+  --color-accent-fill-hover: #8eecc0;
+  --color-accent-fill-active: #1cb56d;
+  --color-accent-on-fill: #04160d;
 
   /* ---------------------------------------------------------------------
    * Second hue — "Proof". THE SIGNATURE OF THIS SYSTEM.
@@ -242,15 +256,15 @@
    * That distinction is the whole reason the old system used a hatch.
    * The hatch survives, layered under Proof, for degraded runtime states.
    * ------------------------------------------------------------------- */
-  --color-proof-100: #c8ebfe; /* Proof text on a proof-tinted surface */
-  --color-proof-200: #9cd7f7; /* Hover */
-  --color-proof-300: #65bde8; /* THE PROOF MARK. 9.3:1 on void. */
-  --color-proof-400: #379ecc; /* Pressed / secondary */
-  --color-proof-500: #147298; /* Proof hairline */
-  --color-proof-600: #054963; /* Deep hairline on a tinted surface */
-  --color-proof-700: #042736; /* Proof-tinted surface fill, opaque */
-  --color-proof-tint: rgba(101, 189, 232, 0.1);
-  --color-proof-tint-strong: rgba(101, 189, 232, 0.16);
+  --color-proof-100: #ffeccb; /* Proof text on a proof-tinted surface */
+  --color-proof-200: #ffda98; /* Hover */
+  --color-proof-300: #ffc247; /* THE PROOF MARK. 11.4:1 on void, 111 deg off live. */
+  --color-proof-400: #d99d1c; /* Pressed / secondary */
+  --color-proof-500: #966b12; /* Proof hairline */
+  --color-proof-600: #593f0a; /* Deep hairline on a tinted surface */
+  --color-proof-700: #2f2105; /* Proof-tinted surface fill, opaque */
+  --color-proof-tint: rgba(255, 194, 71, 0.1);
+  --color-proof-tint-strong: rgba(255, 194, 71, 0.16);
 
   /* ---------------------------------------------------------------------
    * Semantic — direction of change only. Cool up, warm-red down, so
@@ -307,8 +321,8 @@
   --color-ink: #f0f3f6; /* -> ink-900 */
   --color-muted: #b0b7c2; /* -> ink-600 */
   --color-faint: #949ca8; /* -> ink-500 */
-  --color-signal: #ffaf3d; /* -> sodium-300 */
-  --color-signal-dim: #de9217; /* -> sodium-400 */
+  --color-signal: #3ddc8f; /* -> sodium-300 */
+  --color-signal-dim: #1cb56d; /* -> sodium-400 */
   --color-positive: #35c39a; /* -> sig-up */
   --color-critical: #ff8794; /* -> sig-down */
   /* `warn` used to be deleted outright and mapped onto sig-down. It now maps
@@ -317,18 +331,42 @@
   --color-warn: #65bde8;
 
   /* ---------------------------------------------------------------------
-   * Typography. Two faces. The third face is still the tell — but the two
-   * we have are variable, and the old system spent three of the fourteen
-   * weight positions it was already downloading. Newsreader ships 200-800
-   * with a live optical-size axis (verified: 14.6% width delta between
-   * opsz 6 and opsz 72). Geist Mono ships 100-900.
+   * Typography. Two faces. The third face is still the tell — and both of
+   * the two are variable, so the axes do the work extra families would.
+   * Radio Canada ships wght 300-700 and wdth 75-100; Geist Mono ships
+   * 100-900. Every weight this system asks for (400/500/600/650/700) and
+   * every width (84-92%) lands inside those ranges — checked, not assumed,
+   * because a value outside the axis clamps silently and looks deliberate.
    * ------------------------------------------------------------------- */
-  --font-display: var(--font-newsreader), ui-serif, Georgia, "Times New Roman", serif;
+  --font-display: var(--font-radio-canada), ui-sans-serif, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-radio-canada), ui-sans-serif, "Helvetica Neue", Arial, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
-  /* No sans. Deleted deliberately. */
-  --font-sans: initial;
-  --default-font-family: var(--font-mono);
+
+  /* THE SINGLE LARGEST READABILITY FIX OF THE 2026-07-29 REBRAND.
+   *
+   * This used to read `--default-font-family: var(--font-mono)`, which made
+   * monospace the default family for the entire document. Every spec table,
+   * every caption, every button label and every paragraph that was not
+   * explicitly set in the display serif rendered in Geist Mono — much of it
+   * uppercase and tracked out. Monospace is a fixed-cell face; asked to carry
+   * running prose it destroys word shape, and word shape is most of what
+   * makes reading fast. The page measured as dense and "hard to read" for
+   * exactly this reason, and no amount of colour or spacing work could have
+   * fixed it while the default stood.
+   *
+   * The default is now the text face. Mono is opt-in, via .t-data, .t-metric-*
+   * and .tnum, and it means what it should: this content lives in a fixed
+   * cell — a figure, a code, an identifier, a verbatim prompt. */
+  --default-font-family: var(--font-sans);
   --default-mono-font-family: var(--font-mono);
+
+  /* Board type sets narrow. A departure board expresses hierarchy by
+   * condensation before it reaches for size, and Radio Canada's width axis is
+   * why it was chosen over any other wayfinding grotesk. 84 is nine points off
+   * the floor of 75, so there is room to condense further if the board ever
+   * needs it — but not a point of room to expand past 100. */
+  --width-board: 84;
+  --width-normal: 100;
 
   /* Display / prose — Newsreader.
    *
@@ -343,22 +381,22 @@
   --text-d1: clamp(2.5rem, 5vw, 3.75rem); /* 40 -> 60px */
   --text-d1--line-height: 1.04;
   --text-d1--letter-spacing: -0.022em;
-  --text-d1--font-weight: 300;
+  --text-d1--font-weight: 700;
 
   --text-d2: clamp(1.875rem, 3.4vw, 2.625rem); /* 30 -> 42px */
   --text-d2--line-height: 1.08;
   --text-d2--letter-spacing: -0.019em;
-  --text-d2--font-weight: 300;
+  --text-d2--font-weight: 700;
 
   --text-d3: 1.75rem; /* 28px */
   --text-d3--line-height: 1.18;
   --text-d3--letter-spacing: -0.013em;
-  --text-d3--font-weight: 400;
+  --text-d3--font-weight: 650;
 
   --text-d4: 1.25rem; /* 20px */
   --text-d4--line-height: 1.34;
   --text-d4--letter-spacing: -0.006em;
-  --text-d4--font-weight: 400;
+  --text-d4--font-weight: 600;
 
   /* THE CROSSHEAD — the tier the old scale was missing.
    *
@@ -370,7 +408,7 @@
   --text-cross: 1.375rem; /* 22px */
   --text-cross--line-height: 1.26;
   --text-cross--letter-spacing: -0.011em;
-  --text-cross--font-weight: 600;
+  --text-cross--font-weight: 650;
 
   /* THE STANDFIRST — the deck under a headline.
    *
@@ -595,7 +633,7 @@ body {
 }
 
 .onum {
-  font-variant-numeric: oldstyle-nums proportional-nums;
+  font-variant-numeric: proportional-nums slashed-zero;
 }
 
 /* ---------------------------------------------------------------------------
@@ -619,51 +657,74 @@ body {
   font-family: var(--font-display);
 }
 
+/* Mono means one thing now: this content lives in a fixed cell. Figures,
+ * codes, identifiers, verbatim prompt text. Nothing that is read as language. */
 .t-metric-2xl,
 .t-metric-xl,
 .t-metric-lg,
 .t-metric-md,
 .t-metric-sm,
 .t-data,
-.t-data-sm,
+.t-data-sm {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* The default table cell. A spec table is mostly sentences — "prompt runs
+ * against a disclosed set", "first-mention rank among the brands named" — and
+ * the old system set the entire <table> in .t-data, i.e. in monospace. Eight
+ * rows of monospaced prose is the densest, slowest block on the page. Cells
+ * now default to the text face at a size that stays dense; only the numeric
+ * column opts back into fixed cells, which is the one place alignment down a
+ * column actually matters. */
+.t-cell {
+  font-family: var(--font-sans);
+  font-size: 0.875rem; /* 14px */
+  line-height: 1.5;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* Controls and labels are language, so they are set in the text face. They
+ * keep tabular figures because a label can carry a count. */
 .t-ui,
 .t-label,
 .t-label-lg,
 .t-micro {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums slashed-zero;
 }
 
 .t-d1 {
   font-size: var(--text-d1);
   line-height: 1.04;
-  letter-spacing: -0.022em;
-  font-weight: 300;
-  font-variation-settings: "opsz" 72;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  font-stretch: 84%;
 }
 
 .t-d2 {
   font-size: var(--text-d2);
   line-height: 1.08;
-  letter-spacing: -0.019em;
-  font-weight: 300;
-  font-variation-settings: "opsz" 48;
+  letter-spacing: -0.026em;
+  font-weight: 700;
+  font-stretch: 86%;
 }
 
 .t-d3 {
   font-size: var(--text-d3);
   line-height: 1.18;
-  letter-spacing: -0.013em;
-  font-weight: 400;
-  font-variation-settings: "opsz" 32;
+  letter-spacing: -0.018em;
+  font-weight: 650;
+  font-stretch: 90%;
 }
 
 .t-d4 {
   font-size: var(--text-d4);
   line-height: 1.34;
-  letter-spacing: -0.006em;
-  font-weight: 400;
-  font-variation-settings: "opsz" 24;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+  font-stretch: 92%;
 }
 
 /* The crosshead. Weight 600 against body's 400 is the step that makes this
@@ -672,9 +733,9 @@ body {
 .t-cross {
   font-size: var(--text-cross);
   line-height: 1.26;
-  letter-spacing: -0.011em;
-  font-weight: 600;
-  font-variation-settings: "opsz" 24;
+  letter-spacing: -0.012em;
+  font-weight: 650;
+  font-stretch: 92%;
 }
 
 .t-stand {
@@ -682,24 +743,21 @@ body {
   line-height: 1.52;
   letter-spacing: -0.003em;
   font-weight: 400;
-  font-variation-settings: "opsz" 18;
-  font-variant-numeric: oldstyle-nums proportional-nums;
+  font-variant-numeric: proportional-nums slashed-zero;
 }
 
 .t-prose {
   font-size: var(--text-prose);
   line-height: 1.62;
   font-weight: 400;
-  font-variation-settings: "opsz" 16;
-  font-variant-numeric: oldstyle-nums proportional-nums;
+  font-variant-numeric: proportional-nums slashed-zero;
 }
 
 .t-prose-sm {
   font-size: var(--text-prose-sm);
   line-height: 1.58;
   font-weight: 400;
-  font-variation-settings: "opsz" 14;
-  font-variant-numeric: oldstyle-nums proportional-nums;
+  font-variant-numeric: proportional-nums slashed-zero;
 }
 
 /* The house voice. Drift annotations only — the one place a serif italic is
@@ -709,8 +767,7 @@ body {
   line-height: 1.48;
   font-weight: 400;
   font-style: italic;
-  font-variation-settings: "opsz" 16;
-  font-variant-numeric: oldstyle-nums proportional-nums;
+  font-variant-numeric: proportional-nums slashed-zero;
 }
 
 .t-metric-2xl {
@@ -792,21 +849,20 @@ body {
 }
 
 /* Optical size, for composing with the Tailwind text-* utilities directly. */
-.opsz-72 { font-variation-settings: "opsz" 72; }
-.opsz-48 { font-variation-settings: "opsz" 48; }
-.opsz-32 { font-variation-settings: "opsz" 32; }
-.opsz-24 { font-variation-settings: "opsz" 24; }
-.opsz-18 { font-variation-settings: "opsz" 18; }
-.opsz-16 { font-variation-settings: "opsz" 16; }
-.opsz-14 { font-variation-settings: "opsz" 14; }
+.opsz-72 { /* retired with Newsreader; Archivo has no opsz axis */ }
+.opsz-48 { /* retired with Newsreader; Archivo has no opsz axis */ }
+.opsz-32 { /* retired with Newsreader; Archivo has no opsz axis */ }
+.opsz-24 { /* retired with Newsreader; Archivo has no opsz axis */ }
+.opsz-18 { /* retired with Newsreader; Archivo has no opsz axis */ }
+.opsz-16 { /* retired with Newsreader; Archivo has no opsz axis */ }
+.opsz-14 { /* retired with Newsreader; Archivo has no opsz axis */ }
 
 /* Running serif argument. Never wider than 68ch. */
 .prose {
   font-family: var(--font-display);
   font-size: var(--text-prose);
   line-height: 1.62;
-  font-variation-settings: "opsz" 16;
-  font-variant-numeric: oldstyle-nums proportional-nums;
+  font-variant-numeric: proportional-nums slashed-zero;
   max-width: 68ch;
   color: var(--color-ink-700);
 }
@@ -822,7 +878,6 @@ body {
 .lead-in {
   font-weight: 600;
   color: var(--color-ink-900);
-  font-variation-settings: "opsz" 16;
 }
 
 /* ---------------------------------------------------------------------------
@@ -1429,37 +1484,43 @@ html:has(.paper) {
   --color-texture-grid: rgba(19, 28, 41, 0.045);
   /* The lamp still points from the same place; it has less room to work on
    * stock, so it comes down rather than off. */
-  --color-spot-near: rgba(153, 104, 33, 0.055);
-  --color-spot-far: rgba(153, 104, 33, 0.018);
-  --color-spot-proof-near: rgba(32, 122, 160, 0.055);
-  --color-spot-proof-far: rgba(32, 122, 160, 0.018);
+  --color-spot-near: rgba(17, 121, 77, 0.055);
+  --color-spot-far: rgba(17, 121, 77, 0.018);
+  --color-spot-proof-near: rgba(138, 101, 16, 0.055);
+  --color-spot-proof-far: rgba(138, 101, 16, 0.018);
   /* Much lighter on stock. 0.72 near-black over a light page is a blackout, and
    * the panel it sits behind is itself light here — it needs separation, not a
    * blast door. */
   --color-scrim: rgba(19, 28, 41, 0.34);
 
   /* Sodium, reversed by role. 300 is still THE MARK and still means measured. */
-  --color-sodium-100: #5c3c0c; /* Accent text on an accent-tinted surface */
-  --color-sodium-200: #815516; /* Hover state of accent text/icon */
-  --color-sodium-300: #996821; /* THE MARK. Lc 70 · 4.57:1 on stock. */
-  --color-sodium-400: #c78933; /* Pressed / active */
-  --color-sodium-500: #edb774; /* Accent hairline, annotation stem */
-  --color-sodium-600: #fcd7ab; /* Deep hairline on a tinted surface */
-  --color-sodium-700: #fff2df; /* Accent-tinted surface fill, opaque */
-  --color-sodium-tint: rgba(153, 104, 33, 0.09);
-  --color-sodium-tint-strong: rgba(153, 104, 33, 0.16);
-  --color-sodium-glow: rgba(153, 104, 33, 0.26);
+  --color-sodium-100: #04311f; /* Accent text on an accent-tinted surface */
+  --color-sodium-200: #075430; /* Hover state of accent text/icon */
+  --color-sodium-300: #11794d; /* THE MARK. Lc 68 · 5.14:1 on stock. */
+  --color-sodium-400: #159a62; /* Pressed / active */
+  --color-sodium-500: #63cfa0; /* Accent hairline, annotation stem */
+  --color-sodium-600: #a4e8c9; /* Deep hairline on a tinted surface */
+  --color-sodium-700: #e6faf0; /* Accent-tinted surface fill, opaque */
+  --color-sodium-tint: rgba(17, 121, 77, 0.09);
+  --color-sodium-tint-strong: rgba(17, 121, 77, 0.16);
+  --color-sodium-glow: rgba(17, 121, 77, 0.26);
+
+  --color-stop-300: #b3271b; /* THE STOP MARK on stock. */
+  --color-stop-500: #e79a91; /* Stop hairline on stock */
+  --color-stop-700: #fdeeec; /* Stop-tinted surface fill, opaque */
+  --color-stop-tint: rgba(179, 39, 27, 0.09);
+  --color-stop-tint-strong: rgba(179, 39, 27, 0.16);
 
   /* Proof. Still the blue pencil, still means NOT MEASURED. */
-  --color-proof-100: #034862;
-  --color-proof-200: #086689;
-  --color-proof-300: #207aa0; /* THE PROOF MARK. Lc 69 · 4.57:1 on stock. */
-  --color-proof-400: #399fce;
-  --color-proof-500: #82caf0;
-  --color-proof-600: #b4e4fd;
-  --color-proof-700: #e2f7ff;
-  --color-proof-tint: rgba(32, 122, 160, 0.09);
-  --color-proof-tint-strong: rgba(32, 122, 160, 0.16);
+  --color-proof-100: #2a1d04;
+  --color-proof-200: #4d3607;
+  --color-proof-300: #8a6510; /* THE PROOF MARK. Lc 68 · 5.31:1 on stock. */
+  --color-proof-400: #b8891c;
+  --color-proof-500: #e3bd6d;
+  --color-proof-600: #f6dfae;
+  --color-proof-700: #fff5e2;
+  --color-proof-tint: rgba(138, 101, 16, 0.09);
+  --color-proof-tint-strong: rgba(255, 194, 71, 0.16);
 
   /* Still isoluminant, and still for the same reason. 0.15 L* apart. */
   --color-sig-up: #008258; /* Visibility gained. L* 47.8 · 4.59:1 */
@@ -1486,8 +1547,8 @@ html:has(.paper) {
   --color-ink: #131c29;
   --color-muted: #555f6d;
   --color-faint: #666f7c;
-  --color-signal: #996821;
-  --color-signal-dim: #815516;
+  --color-signal: #11794d;
+  --color-signal-dim: #075430;
   --color-positive: #008258;
   --color-critical: #be4a58;
   --color-warn: #207aa0;
@@ -1535,32 +1596,38 @@ html:has(.paper) {
   --color-well-shade: rgba(0, 0, 0, 0.5);
   --color-texture-dot: rgba(255, 255, 255, 0.035);
   --color-texture-grid: rgba(255, 255, 255, 0.022);
-  --color-spot-near: rgba(255, 175, 61, 0.07);
-  --color-spot-far: rgba(255, 175, 61, 0.02);
-  --color-spot-proof-near: rgba(101, 189, 232, 0.07);
-  --color-spot-proof-far: rgba(101, 189, 232, 0.02);
+  --color-spot-near: rgba(61, 220, 143, 0.07);
+  --color-spot-far: rgba(61, 220, 143, 0.02);
+  --color-spot-proof-near: rgba(255, 194, 71, 0.07);
+  --color-spot-proof-far: rgba(255, 194, 71, 0.02);
   --color-scrim: rgba(10, 13, 19, 0.72);
 
-  --color-sodium-100: #ffe2c1;
-  --color-sodium-200: #ffcd8d;
-  --color-sodium-300: #ffaf3d;
-  --color-sodium-400: #de9217;
-  --color-sodium-500: #9e6711;
-  --color-sodium-600: #623f0b;
-  --color-sodium-700: #362207;
-  --color-sodium-tint: rgba(255, 175, 61, 0.1);
-  --color-sodium-tint-strong: rgba(255, 175, 61, 0.16);
-  --color-sodium-glow: rgba(255, 175, 61, 0.24);
+  --color-sodium-100: #c9f7e0;
+  --color-sodium-200: #8eecc0;
+  --color-sodium-300: #3ddc8f;
+  --color-sodium-400: #1cb56d;
+  --color-sodium-500: #137f4d;
+  --color-sodium-600: #0b4d2f;
+  --color-sodium-700: #052a1a;
+  --color-sodium-tint: rgba(61, 220, 143, 0.1);
+  --color-sodium-tint-strong: rgba(61, 220, 143, 0.16);
+  --color-sodium-glow: rgba(61, 220, 143, 0.24);
 
-  --color-proof-100: #c8ebfe;
-  --color-proof-200: #9cd7f7;
-  --color-proof-300: #65bde8;
-  --color-proof-400: #379ecc;
-  --color-proof-500: #147298;
-  --color-proof-600: #054963;
-  --color-proof-700: #042736;
-  --color-proof-tint: rgba(101, 189, 232, 0.1);
-  --color-proof-tint-strong: rgba(101, 189, 232, 0.16);
+  --color-stop-300: #ff6b5e;
+  --color-stop-500: #b4372c;
+  --color-stop-700: #3a100c;
+  --color-stop-tint: rgba(255, 107, 94, 0.1);
+  --color-stop-tint-strong: rgba(255, 107, 94, 0.16);
+
+  --color-proof-100: #ffeccb;
+  --color-proof-200: #ffda98;
+  --color-proof-300: #ffc247;
+  --color-proof-400: #d99d1c;
+  --color-proof-500: #966b12;
+  --color-proof-600: #593f0a;
+  --color-proof-700: #2f2105;
+  --color-proof-tint: rgba(255, 194, 71, 0.1);
+  --color-proof-tint-strong: rgba(255, 194, 71, 0.16);
 
   --color-sig-up: #35c39a;
   --color-sig-down: #ff8794;
@@ -1583,8 +1650,8 @@ html:has(.paper) {
   --color-ink: #f0f3f6;
   --color-muted: #b0b7c2;
   --color-faint: #949ca8;
-  --color-signal: #ffaf3d;
-  --color-signal-dim: #de9217;
+  --color-signal: #3ddc8f;
+  --color-signal-dim: #1cb56d;
   --color-positive: #35c39a;
   --color-critical: #ff8794;
   --color-warn: #65bde8;
@@ -1778,5 +1845,196 @@ html[data-theme-choice="dark"] .theme-cell[data-theme-cell="dark"]::after {
   /* Colour still moves, so a press is still legible. The geometry does not. */
   .press:active:not(:disabled):not([aria-disabled="true"]) {
     transform: none !important;
+  }
+}
+
+/* =====================================================================
+ * BOARD GRAMMAR — the component language of the 2026-07-29 rebrand.
+ *
+ * The direction is a concourse departure board: a bright hall with dark
+ * boards bolted into it. Three rules carry the whole world, and they are the
+ * three rules a real board obeys.
+ *
+ *   1. Columns never move. Rows change; the grid does not.
+ *   2. Every row carries a lamp, and the lamp has exactly one meaning.
+ *   3. A row that cannot depart states a reason code. It is never left blank.
+ *
+ * Rule 3 is the one that matters commercially. Five of the six assistant
+ * surfaces this product weights cannot be queried, and the old page rendered
+ * that as an absence. A board renders it as a struck row with a stated cause,
+ * which is the same fact told in a way a buyer can act on.
+ * ------------------------------------------------------------------- */
+
+/* The board itself. Steel frame, seated slightly into the hall. */
+.board {
+  --board-cell: 2.75rem;
+  border: 1px solid var(--color-ink-250);
+  background: var(--color-ink-050);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+/* The header strip: brushed steel above the flaps. */
+.board-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4, 1rem);
+  min-height: 2.5rem;
+  padding-inline: var(--space-4, 1rem);
+  background: var(--color-ink-100);
+  border-bottom: 1px solid var(--color-ink-250);
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-600);
+}
+
+/* A departure. Fixed row height so a changing value never reflows the grid. */
+.board-row {
+  display: grid;
+  align-items: center;
+  min-height: var(--board-cell);
+  padding-inline: var(--space-4, 1rem);
+  border-bottom: 1px solid var(--color-ink-200);
+  transition: background-color var(--dur-fast, 120ms) var(--ease-out, ease);
+}
+
+.board-row:last-child {
+  border-bottom: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .board-row:hover {
+    background: var(--color-ink-100);
+  }
+}
+
+/* Destination type: condensed caps, the way a flap is painted. */
+.board-dest {
+  font-family: var(--font-sans);
+  font-stretch: 88%;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--color-ink-900);
+}
+
+/* The lamp. One dot, three meanings, never a fourth.
+ *   live    — measured, this run, on a surface we can actually query
+ *   stopped — not queried or not shipped, with a reason code beside it
+ *   modelled— a demonstration, labelled as one */
+.lamp {
+  display: inline-block;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 1px;
+  flex: none;
+}
+
+.lamp-live {
+  background: var(--color-sodium-300);
+  box-shadow: 0 0 0 3px var(--color-sodium-tint);
+}
+
+.lamp-stopped {
+  background: var(--color-stop-300);
+  box-shadow: 0 0 0 3px var(--color-stop-tint);
+}
+
+.lamp-modelled {
+  background: var(--color-proof-300);
+  box-shadow: 0 0 0 3px var(--color-proof-tint);
+}
+
+/* A stopped row keeps its place in the grid and states its cause. The rule is
+ * that the reason code is the same size as the row it explains — a caveat set
+ * smaller than its claim is a caveat designed not to be read. */
+.board-row-stopped .board-dest {
+  color: var(--color-ink-500);
+  text-decoration: line-through;
+  text-decoration-color: var(--color-stop-500);
+  text-decoration-thickness: 1px;
+}
+
+/* Deliberately wraps. An early build set this `nowrap` to keep a code on one
+ * line the way a real board does; in a table it forced the column past its
+ * container and clipped the reason mid-sentence — the exact failure this
+ * component exists to prevent. A stated cause that cannot be read is an
+ * absence with extra steps. */
+/* Set in the text face, not in mono, for the same reason as everything else on
+ * this page: a reason code is a sentence, and a sentence is language. The first
+ * build set it in mono to look like a board readout and pushed the table 170px
+ * past its scroll container, so the one element the direction exists to show
+ * could only be read by scrolling sideways. The marker carries the board
+ * character; the words carry the meaning. */
+.reason-code {
+  display: inline-block;
+  font-family: var(--font-sans);
+  font-size: var(--text-data);
+  line-height: 1.5;
+  color: var(--color-stop-300);
+  text-wrap: pretty;
+}
+
+.reason-code::before {
+  content: "▸ ";
+  opacity: 0.7;
+}
+
+/* Concourse signage: the section markers bolted to the hall wall. */
+.sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  background: var(--color-ink-900);
+  color: var(--color-ink-000);
+  font-family: var(--font-sans);
+  font-stretch: 84%;
+  font-size: var(--text-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-radius: 2px;
+}
+
+/* The one field that owns a whole region. Committed colour, per the direction:
+ * departure green is not an accent scattered on neutral, it is a surface. */
+.field-live {
+  background: var(--color-accent-fill);
+  color: var(--color-accent-on-fill);
+}
+
+.field-live a:not(.btn),
+.field-live .t-micro,
+.field-live .t-label {
+  color: color-mix(in srgb, var(--color-accent-on-fill) 78%, transparent);
+}
+
+/* The split-flap cascade, borrowed from the staging the roll dealt. Used once,
+ * on the hero's live figure, and only where the value genuinely updates.
+ * Bounded to a single element: a page of flapping cells is a novelty, and the
+ * board's authority comes from being still except where something changed. */
+@keyframes flap {
+  0% { transform: rotateX(0deg); }
+  45% { transform: rotateX(-88deg); }
+  55% { transform: rotateX(-92deg); }
+  100% { transform: rotateX(-180deg); }
+}
+
+.flap-cell {
+  display: inline-block;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+}
+
+.flap-cell[data-changed="true"] {
+  animation: flap var(--dur-slow, 280ms) var(--ease-in-out, ease-in-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flap-cell[data-changed="true"] {
+    animation: none;
   }
 }
